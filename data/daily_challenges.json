@@ -1582,5 +1582,9 @@
   "2026-12-02": {
     "link": "/problems/smallest-string-with-swaps/",
     "titleSlug": "smallest-string-with-swaps"
+  },
+  "2026-12-03": {
+    "link": "/problems/sort-items-by-groups-respecting-dependencies/",
+    "titleSlug": "sort-items-by-groups-respecting-dependencies"
   }
 }
