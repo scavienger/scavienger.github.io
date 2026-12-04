@@ -1586,5 +1586,9 @@
   "2026-12-03": {
     "link": "/problems/sort-items-by-groups-respecting-dependencies/",
     "titleSlug": "sort-items-by-groups-respecting-dependencies"
+  },
+  "2026-12-04": {
+    "link": "/problems/first-matching-character-from-both-ends/",
+    "titleSlug": "first-matching-character-from-both-ends"
   }
 }
