@@ -1590,5 +1590,9 @@
   "2026-12-04": {
     "link": "/problems/first-matching-character-from-both-ends/",
     "titleSlug": "first-matching-character-from-both-ends"
+  },
+  "2026-12-05": {
+    "link": "/problems/resulting-string-after-adjacent-removals/",
+    "titleSlug": "resulting-string-after-adjacent-removals"
   }
 }
