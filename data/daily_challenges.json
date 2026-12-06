@@ -1594,5 +1594,9 @@
   "2026-12-05": {
     "link": "/problems/resulting-string-after-adjacent-removals/",
     "titleSlug": "resulting-string-after-adjacent-removals"
+  },
+  "2026-12-06": {
+    "link": "/problems/valid-arrangement-of-pairs/",
+    "titleSlug": "valid-arrangement-of-pairs"
   }
 }
