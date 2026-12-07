@@ -61,7 +61,7 @@ layout: default
               {{ y.name }} ({{ y.items | size }})
             </option>
           {%- endfor -%}
-          <option value="all">All Years ({{ total_posts }})</option>
+          <option value="all">All ({{ total_posts }})</option>
         </select>
 
         <select id="month-filter" class="month-select" aria-label="Select month">
@@ -71,20 +71,20 @@ layout: default
               {{ m_label }} ({{ m.items | size }})
             </option>
           {%- endfor -%}
-          <option value="all">All Months ({{ default_year_posts | size }})</option>
+          <option value="all">All ({{ default_year_posts | size }})</option>
         </select>
       </div>
 
       <div class="filter-pills" role="group" aria-label="Filter by difficulty">
-        <button type="button" class="filter-pill active" data-difficulty="all">All</button>
-        <button type="button" class="filter-pill" data-difficulty="easy">Easy</button>
-        <button type="button" class="filter-pill" data-difficulty="medium">Medium</button>
-        <button type="button" class="filter-pill" data-difficulty="hard">Hard</button>
+        <button type="button" class="filter-pill filter-pill-compact active" data-difficulty="all" title="All difficulties" aria-label="All difficulties">A</button>
+        <button type="button" class="filter-pill filter-pill-compact" data-difficulty="easy" title="Easy" aria-label="Easy">E</button>
+        <button type="button" class="filter-pill filter-pill-compact" data-difficulty="medium" title="Medium" aria-label="Medium">M</button>
+        <button type="button" class="filter-pill filter-pill-compact" data-difficulty="hard" title="Hard" aria-label="Hard">H</button>
       </div>
 
       <div class="status-filter-pills" role="group" aria-label="Filter by personal status">
-        <button type="button" id="filter-saved-toggle" class="status-filter-pill" aria-pressed="false" title="Show only bookmarked challenges">★ Saved</button>
-        <button type="button" id="filter-solved-toggle" class="status-filter-pill" aria-pressed="false" title="Show only solved challenges">✓ Solved</button>
+        <button type="button" id="filter-saved-toggle" class="status-filter-pill" aria-pressed="false" title="Bookmarked" aria-label="Show only bookmarked challenges">★</button>
+        <button type="button" id="filter-solved-toggle" class="status-filter-pill" aria-pressed="false" title="Solved" aria-label="Show only solved challenges">✓</button>
       </div>
     </div>
 
@@ -205,7 +205,7 @@ layout: default
     if (selectedYear === 'all') {
       var optAll = document.createElement('option');
       optAll.value = 'all';
-      optAll.textContent = 'All Months';
+      optAll.textContent = 'All';
       monthSelect.appendChild(optAll);
       monthSelect.value = 'all';
       monthSelect.disabled = true;
@@ -227,7 +227,7 @@ layout: default
 
     var optAllMonths = document.createElement('option');
     optAllMonths.value = 'all';
-    optAllMonths.textContent = 'All Months (' + yearTotal + ')';
+    optAllMonths.textContent = 'All (' + yearTotal + ')';
     monthSelect.appendChild(optAllMonths);
 
     if (preferredMonth === 'all') {
