@@ -458,6 +458,12 @@ body.light-mode .dark-mode-toggle .moon-icon {
   gap: 10px;
 }
 
+.date-select-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .month-select {
   appearance: none;
   -webkit-appearance: none;
@@ -474,12 +480,17 @@ body.light-mode .dark-mode-toggle .moon-icon {
   font-weight: 500;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
 }
 
-.month-select:hover,
-.month-select:focus {
+.month-select:hover:not(:disabled),
+.month-select:focus:not(:disabled) {
   border-color: var(--text-color);
+}
+
+.month-select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .archive-controls {

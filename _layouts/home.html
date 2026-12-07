@@ -9,8 +9,13 @@ layout: default
   {% assign easy_posts = all_posts | where_exp: "post", "post.difficulty == 'Easy'" | size %}
   {% assign medium_posts = all_posts | where_exp: "post", "post.difficulty == 'Medium'" | size %}
   {% assign hard_posts = all_posts | where_exp: "post", "post.difficulty == 'Hard'" | size %}
+  {% assign posts_by_year = all_posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+  {% assign default_year = posts_by_year.first.name %}
   {% assign posts_by_month = all_posts | group_by_exp: "post", "post.date | date: '%Y-%m'" %}
-  {% assign default_month = posts_by_month.first.name %}
+  {% assign default_month_full = posts_by_month.first.name %}
+  {% assign default_month_num = default_month_full | slice: 5, 2 %}
+  {% assign default_year_posts = posts_by_year.first.items %}
+  {% assign default_year_months = default_year_posts | group_by_exp: "post", "post.date | date: '%m'" %}
 
   <!-- Editorial Hero -->
   <section class="editorial-hero">
@@ -46,17 +51,27 @@ layout: default
     </div>
   </section>
 
-  <!-- Inline Month + Difficulty Filter & Search -->
+  <!-- Inline Year + Month + Difficulty Filter & Search -->
   <section class="editorial-controls">
     <div class="controls-left">
-      <div class="month-select-wrap">
-        <select id="month-filter" class="month-select" aria-label="Select year and month">
-          {%- for m in posts_by_month -%}
-            <option value="{{ m.name }}"{% if m.name == default_month %} selected{% endif %}>
-              {{ m.name }} ({{ m.items | size }})
+      <div class="date-select-group">
+        <select id="year-filter" class="month-select year-select" aria-label="Select year">
+          {%- for y in posts_by_year -%}
+            <option value="{{ y.name }}"{% if y.name == default_year %} selected{% endif %}>
+              {{ y.name }} ({{ y.items | size }})
             </option>
           {%- endfor -%}
-          <option value="all">All Months ({{ total_posts }})</option>
+          <option value="all">All Years ({{ total_posts }})</option>
+        </select>
+
+        <select id="month-filter" class="month-select" aria-label="Select month">
+          {%- for m in default_year_months -%}
+            {%- assign m_label = m.items.first.date | date: "%b" -%}
+            <option value="{{ m.name }}"{% if m.name == default_month_num %} selected{% endif %}>
+              {{ m_label }} ({{ m.items | size }})
+            </option>
+          {%- endfor -%}
+          <option value="all">All Months ({{ default_year_posts | size }})</option>
         </select>
       </div>
 
@@ -93,17 +108,20 @@ layout: default
     {%- if all_posts.size > 0 -%}
       <ul class="editorial-post-list" id="home-post-list">
         {%- for post in all_posts -%}
-          {%- assign post_month = post.date | date: "%Y-%m" -%}
+          {%- assign post_year = post.date | date: "%Y" -%}
+          {%- assign post_month_num = post.date | date: "%m" -%}
+          {%- assign post_month_full = post.date | date: "%Y-%m" -%}
           {%- assign diff_lower = post.difficulty | default: 'unknown' | downcase -%}
           {%- assign tags_joined = post.tags | join: ',' | downcase -%}
           <li
             class="editorial-post-row"
             data-url="{{ post.url | relative_url }}"
-            data-month="{{ post_month }}"
+            data-year="{{ post_year }}"
+            data-month="{{ post_month_num }}"
             data-difficulty="{{ diff_lower }}"
             data-title="{{ post.title | downcase | escape }}"
             data-tags="{{ tags_joined | escape }}"
-            {% unless post_month == default_month %}style="display: none;"{% endunless %}
+            {% unless post_month_full == default_month_full %}style="display: none;"{% endunless %}
           >
             <a href="{{ post.url | relative_url }}" class="editorial-row-link">
               <time class="row-date" datetime="{{ post.date | date_to_xmlschema }}">
@@ -150,6 +168,7 @@ layout: default
 
 <script>
 (function () {
+  var yearSelect = document.getElementById('year-filter');
   var monthSelect = document.getElementById('month-filter');
   var filterBtns = document.querySelectorAll('.filter-pill');
   var savedToggle = document.getElementById('filter-saved-toggle');
@@ -159,11 +178,71 @@ layout: default
   var emptyState = document.getElementById('no-filter-results');
   if (!rows.length) return;
 
+  var MONTH_NAMES = {
+    '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr',
+    '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Aug',
+    '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec'
+  };
+
+  var monthsByYear = {};
+  rows.forEach(function (row) {
+    var y = row.getAttribute('data-year') || '';
+    var m = row.getAttribute('data-month') || '';
+    if (!y || !m) return;
+    if (!monthsByYear[y]) monthsByYear[y] = {};
+    monthsByYear[y][m] = (monthsByYear[y][m] || 0) + 1;
+  });
+
   var activeDiff = 'all';
   var onlySaved = false;
   var onlySolved = false;
+  var lastSpecificYearAllMonths = false;
+
+  function populateMonthOptions(selectedYear, preferredMonth) {
+    if (!monthSelect) return;
+    monthSelect.innerHTML = '';
+
+    if (selectedYear === 'all') {
+      var optAll = document.createElement('option');
+      optAll.value = 'all';
+      optAll.textContent = 'All Months';
+      monthSelect.appendChild(optAll);
+      monthSelect.value = 'all';
+      monthSelect.disabled = true;
+      return;
+    }
+
+    monthSelect.disabled = false;
+    var counts = monthsByYear[selectedYear] || {};
+    var monthKeys = Object.keys(counts).sort().reverse();
+    var yearTotal = 0;
+
+    monthKeys.forEach(function (m) {
+      yearTotal += counts[m];
+      var opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = (MONTH_NAMES[m] || m) + ' (' + counts[m] + ')';
+      monthSelect.appendChild(opt);
+    });
+
+    var optAllMonths = document.createElement('option');
+    optAllMonths.value = 'all';
+    optAllMonths.textContent = 'All Months (' + yearTotal + ')';
+    monthSelect.appendChild(optAllMonths);
+
+    if (preferredMonth === 'all') {
+      monthSelect.value = 'all';
+    } else if (preferredMonth && counts[preferredMonth]) {
+      monthSelect.value = preferredMonth;
+    } else if (monthKeys.length > 0) {
+      monthSelect.value = monthKeys[0];
+    } else {
+      monthSelect.value = 'all';
+    }
+  }
 
   function applyFilters() {
+    var selectedYear = yearSelect ? yearSelect.value : 'all';
     var selectedMonth = monthSelect ? monthSelect.value : 'all';
     var query = (searchInput && searchInput.value || '').trim().toLowerCase();
     var bookmarks = window.LeetCodeBookmarks;
@@ -173,7 +252,8 @@ layout: default
 
     rows.forEach(function (row) {
       var url = row.getAttribute('data-url') || '';
-      var monthMatch = selectedMonth === 'all' || row.getAttribute('data-month') === selectedMonth;
+      var yearMatch = selectedYear === 'all' || row.getAttribute('data-year') === selectedYear;
+      var monthMatch = selectedYear === 'all' || selectedMonth === 'all' || row.getAttribute('data-month') === selectedMonth;
       var diffMatch = activeDiff === 'all' || row.getAttribute('data-difficulty') === activeDiff;
       var title = row.getAttribute('data-title') || '';
       var tags = row.getAttribute('data-tags') || '';
@@ -181,7 +261,7 @@ layout: default
       var savedMatch = !onlySaved || savedSet.has(url);
       var solvedMatch = !onlySolved || solvedSet.has(url);
 
-      var shouldShow = monthMatch && diffMatch && queryMatch && savedMatch && solvedMatch;
+      var shouldShow = yearMatch && monthMatch && diffMatch && queryMatch && savedMatch && solvedMatch;
       row.style.display = shouldShow ? '' : 'none';
       if (shouldShow) visibleCount++;
     });
@@ -191,8 +271,22 @@ layout: default
     }
   }
 
+  if (yearSelect) {
+    yearSelect.addEventListener('change', function () {
+      var nextYear = yearSelect.value;
+      var preferred = lastSpecificYearAllMonths ? 'all' : null;
+      populateMonthOptions(nextYear, preferred);
+      applyFilters();
+    });
+  }
+
   if (monthSelect) {
-    monthSelect.addEventListener('change', applyFilters);
+    monthSelect.addEventListener('change', function () {
+      if (yearSelect && yearSelect.value !== 'all') {
+        lastSpecificYearAllMonths = monthSelect.value === 'all';
+      }
+      applyFilters();
+    });
   }
 
   filterBtns.forEach(function (btn) {
@@ -228,6 +322,9 @@ layout: default
 
   document.addEventListener('leetcode:bookmarks-changed', applyFilters);
 
+  if (yearSelect && monthSelect) {
+    populateMonthOptions(yearSelect.value, monthSelect.value);
+  }
   applyFilters();
 })();
 </script>
