@@ -1610,5 +1610,9 @@
   "2026-12-09": {
     "link": "/problems/match-substring-after-replacement/",
     "titleSlug": "match-substring-after-replacement"
+  },
+  "2026-12-10": {
+    "link": "/problems/replace-elements-in-an-array/",
+    "titleSlug": "replace-elements-in-an-array"
   }
 }
