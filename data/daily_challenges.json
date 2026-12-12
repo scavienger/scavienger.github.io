@@ -1618,5 +1618,9 @@
   "2026-12-11": {
     "link": "/problems/subsequence-after-one-replacement/",
     "titleSlug": "subsequence-after-one-replacement"
+  },
+  "2026-12-12": {
+    "link": "/problems/maximum-product-of-three-elements-after-one-replacement/",
+    "titleSlug": "maximum-product-of-three-elements-after-one-replacement"
   }
 }
