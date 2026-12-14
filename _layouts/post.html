@@ -104,7 +104,8 @@ layout: default
 
   <!-- Related Posts Section -->
   {% assign all_posts = site.posts | concat: site.daily | sort: 'date' | reverse %}
-  {% assign related_posts = all_posts | where: "difficulty", page.difficulty | limit: 4 %}
+  {% assign same_diff_posts = all_posts | where: "difficulty", page.difficulty %}
+  {% assign related_posts = same_diff_posts | slice: 0, 4 %}
   {% if related_posts.size > 1 %}
   <section class="related-posts-section">
     <h2 class="related-title">Related Problems</h2>

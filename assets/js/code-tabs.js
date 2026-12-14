@@ -3,6 +3,28 @@
 
   const STORAGE_KEY = 'preferred-code-language';
 
+  function readPreferredLang() {
+    try {
+      return localStorage.getItem(STORAGE_KEY);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function savePreferredLang(langKey) {
+    try {
+      localStorage.setItem(STORAGE_KEY, langKey);
+    } catch (e) {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+
+  function extractLangKey(languageId) {
+    if (!languageId) return null;
+    const match = languageId.match(/^lang-([a-z0-9]+)/i);
+    return match ? match[1].toLowerCase() : null;
+  }
+
   // Initialize all code tabs on the page
   function initCodeTabs() {
     const codeTabContainers = document.querySelectorAll('.code-tabs');
@@ -12,10 +34,9 @@
       const labels = container.querySelectorAll('.tab-labels label');
       labels.forEach(label => {
         label.addEventListener('click', function() {
-          const languageId = label.getAttribute('for');
-          if (languageId) {
-            const langKey = languageId.replace(/^lang-/, '').replace(/-\d+$/, '');
-            localStorage.setItem(STORAGE_KEY, langKey);
+          const langKey = extractLangKey(label.getAttribute('for'));
+          if (langKey) {
+            savePreferredLang(langKey);
           }
         });
       });
@@ -33,15 +54,19 @@
 
   // Load user's preferred language from localStorage
   function loadPreferredLanguage() {
-    const preferredLang = localStorage.getItem(STORAGE_KEY);
+    const preferredLang = readPreferredLang();
     if (!preferredLang) return;
 
-    // Find and activate radio button for preferred language
-    const radioButtons = document.querySelectorAll(`input[id^="lang-${preferredLang}"]`);
-    if (radioButtons.length > 0) {
-      // Activate the first matching radio button (handles both suffixed and non-suffixed IDs)
-      radioButtons[0].checked = true;
-    }
+    // Match exact language key in each tab container (avoid matching lang-cpp when preferredLang is "c")
+    const containers = document.querySelectorAll('.code-tabs');
+    containers.forEach(container => {
+      const exactMatch =
+        container.querySelector(`input[id="lang-${preferredLang}"]`) ||
+        container.querySelector(`input[id^="lang-${preferredLang}-"]`);
+      if (exactMatch) {
+        exactMatch.checked = true;
+      }
+    });
   }
 
   function filterAiSolutions() {

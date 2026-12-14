@@ -6,8 +6,8 @@ Unified post generator / regenerator.
 Features:
   - Fetch LeetCode Daily Challenges via GraphQL dailyCodingChallengeV2 and cache date->(link,titleSlug)
   - Generate or overwrite posts for a date or date range
-  - Gemini-only AI solutions (gemini-3.8-flash primary, fallback to gemini-3-flash-preview on 429 rate limit)
-  - If post exists, overwrite AI solution sections; if missing, create new post
+  - Multi-provider AI solutions: Gemini API (default for GitHub Actions), Antigravity CLI (`--provider agy` for local follow-up), and Codex CLI (`--provider codex`, optional)
+  - If post exists, overwrite AI solution sections (or fill only missing batches with `--only-missing`)
 """
 
 import json
@@ -15,7 +15,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional
 import requests
 from bs4 import BeautifulSoup
@@ -39,11 +39,47 @@ def ensure_posts_dirs():
     os.makedirs(DAILY_POSTS_DIR, exist_ok=True)
 
 
+LEETCODE_GRAPHQL_URL = "https://leetcode.com/graphql"
+LEETCODE_GRAPHQL_HEADERS = {
+    "Content-Type": "application/json",
+    "User-Agent": "Mozilla/5.0",
+}
+
+
+def _post_leetcode_graphql(query: str, variables: Dict, max_retries: int = 3) -> Dict:
+    """POST to LeetCode GraphQL API with brief backoff retries on transient errors."""
+    last_error: Optional[Exception] = None
+    for attempt in range(max_retries):
+        try:
+            resp = requests.post(
+                LEETCODE_GRAPHQL_URL,
+                json={"query": query, "variables": variables},
+                headers=LEETCODE_GRAPHQL_HEADERS,
+                timeout=15,
+            )
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < max_retries - 1:
+                time.sleep(2 ** attempt)
+                continue
+            resp.raise_for_status()
+            return resp.json()
+        except requests.RequestException as e:
+            last_error = e
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            if status is not None and 400 <= status < 500 and status != 429:
+                raise
+            if attempt < max_retries - 1:
+                time.sleep(2 ** attempt)
+                continue
+            raise
+    if last_error:
+        raise last_error
+    raise RuntimeError("LeetCode GraphQL request failed")
+
+
 def fetch_daily_challenges_v2(year: int, month: int) -> Dict[str, Dict[str, str]]:
     """
     Fetch daily challenges for a given year/month via GraphQL dailyCodingChallengeV2.
     """
-    graphql_url = "https://leetcode.com/graphql"
     query = """
     query dailyChallenges($year: Int!, $month: Int!) {
       dailyCodingChallengeV2(year: $year, month: $month) {
@@ -55,14 +91,7 @@ def fetch_daily_challenges_v2(year: int, month: int) -> Dict[str, Dict[str, str]
       }
     }
     """
-    headers = {
-        "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0",
-    }
-    variables = {"year": year, "month": month}
-    resp = requests.post(graphql_url, json={"query": query, "variables": variables}, headers=headers, timeout=15)
-    resp.raise_for_status()
-    data = resp.json()
+    data = _post_leetcode_graphql(query, {"year": year, "month": month})
     if "errors" in data:
         raise RuntimeError(f"GraphQL errors: {data['errors']}")
     root = data.get("data", {}).get("dailyCodingChallengeV2", {}) or {}
@@ -135,9 +164,9 @@ def build_post_path(posts_dir: str, date_str: str, slug: str) -> str:
 
 
 def build_date_list(start_date: str, end_date: Optional[str]) -> List[str]:
-    if not end_date:
-        return [start_date]
     start_dt = parse_date(start_date)
+    if not end_date:
+        return [start_dt.strftime("%Y-%m-%d")]
     end_dt = parse_date(end_date)
     if end_dt < start_dt:
         raise ValueError("end_date must be >= start_date")
@@ -172,7 +201,6 @@ def fetch_problem_by_slug(slug: str, snippet_dir: Optional[str] = None) -> Optio
     """
     Fetch problem details via LeetCode GraphQL by titleSlug.
     """
-    graphql_url = "https://leetcode.com/graphql"
     query = """
     query getQuestionDetail($titleSlug: String!) {
         question(titleSlug: $titleSlug) {
@@ -189,11 +217,7 @@ def fetch_problem_by_slug(slug: str, snippet_dir: Optional[str] = None) -> Optio
         }
     }
     """
-    payload = {"query": query, "variables": {"titleSlug": slug}}
-    headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    resp = requests.post(graphql_url, json=payload, headers=headers, timeout=15)
-    resp.raise_for_status()
-    data = resp.json()
+    data = _post_leetcode_graphql(query, {"titleSlug": slug})
     if "errors" in data:
         print(f"GraphQL errors: {data['errors']}", file=sys.stderr)
         return None
@@ -243,17 +267,12 @@ def generate_ai_solutions(
     approach_text = (sol or {}).get("approach", "")
     solutions = (sol or {}).get("solutions", {}) if sol else {}
     has_solutions = bool(sol and solutions)
-    def _is_placeholder_solution(code: object) -> bool:
-        if not isinstance(code, str):
-            return False
-        lowered = code.lower()
-        return "generation failed" in lowered or "failed to parse response" in lowered
-    has_real_solution = any(not _is_placeholder_solution(code) for code in solutions.values())
+    has_real_solution = any(AISolutionGenerator.is_valid_code(code) for code in solutions.values())
     looks_like_error = isinstance(approach_text, str) and approach_text.lower().startswith("failed to parse ai response")
 
     if sol and has_solutions and has_real_solution and not looks_like_error:
         sol["model"] = generator.model_name or DEFAULT_MODEL
-        sol["generated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S %z")
+        sol["generated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         elapsed = sol.get("elapsed_time", 0.0)
         print(f"✅ Generated with {sol['model']} -> {elapsed:.2f}s", file=sys.stderr)
         return [sol]
@@ -367,7 +386,7 @@ def scan_missing_posts(
     import glob
 
     start_dt = parse_date(since_date)
-    end_dt = parse_date(until_date) if until_date else datetime.now()
+    end_dt = parse_date(until_date) if until_date else datetime.now(timezone.utc).replace(tzinfo=None)
     cache = load_cache()
 
     missing_items: List[Dict[str, str]] = []
@@ -427,14 +446,14 @@ def main():
     )
     parser.add_argument(
         "--provider",
-        choices=["gemini", "codex"],
+        choices=["gemini", "agy", "codex"],
         default=os.getenv("AI_PROVIDER", "gemini"),
-        help="AI provider to use: 'gemini' (default for GitHub Actions) or 'codex' (ChatGPT subscription CLI for local follow-up).",
+        help="AI provider to use: 'gemini' (default for GitHub Actions), 'agy' (Antigravity CLI for local follow-up), or 'codex' (optional).",
     )
     parser.add_argument(
         "--model",
         default=None,
-        help="Override model name (e.g. 'gpt-6-luna' or 'gpt-6.1-sol' for codex; 'gemini-3.8-flash' for gemini).",
+        help="Override model name (e.g. 'gemini-4-carbon-low' or 'claude-sonnet-5-5-low' for agy; 'gemini-3.8-flash' for gemini).",
     )
     parser.add_argument(
         "--only-missing",
@@ -454,17 +473,25 @@ def main():
         parser.error("start_date is required unless --list-missing is specified.")
 
     date_pattern = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-    end_date = args.end_date if args.end_date and date_pattern.match(args.end_date) else None
+    if not date_pattern.match(args.start_date):
+        print(f"Error: invalid start_date format '{args.start_date}' (expected YYYY-MM-DD)", file=sys.stderr)
+        return 1
+    if args.end_date and not date_pattern.match(args.end_date):
+        print(f"Error: invalid end_date format '{args.end_date}' (expected YYYY-MM-DD)", file=sys.stderr)
+        return 1
 
     try:
-        dates = build_date_list(args.start_date, end_date)
+        dates = build_date_list(args.start_date, args.end_date)
     except ValueError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
 
-    active_model = args.model or (
-        AISolutionGenerator.CODEX_MODEL if args.provider == "codex" else DEFAULT_MODEL
-    )
+    if args.provider == "agy":
+        active_model = args.model or os.getenv("AGY_MODEL", AISolutionGenerator.AGY_MODEL)
+    elif args.provider == "codex":
+        active_model = args.model or os.getenv("CODEX_MODEL", AISolutionGenerator.CODEX_MODEL)
+    else:
+        active_model = args.model or os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
     print(f"Dates: {', '.join(dates)}", file=sys.stderr)
     print(f"Provider: {args.provider} | Model: {active_model}", file=sys.stderr)
 
@@ -476,7 +503,7 @@ def main():
 
         if info:
             extra_kwargs = {}
-            if args.provider != "gemini":
+            if args.provider != "gemini" or os.getenv("AI_PROVIDER"):
                 extra_kwargs["provider"] = args.provider
             if args.model is not None:
                 extra_kwargs["model_name"] = args.model
@@ -495,7 +522,7 @@ def main():
 
         # Wait between dates (except after last)
         if i < len(dates) - 1:
-            inter_date_wait = 2 if args.provider == "codex" else 60
+            inter_date_wait = 2 if args.provider in ("agy", "codex") else 60
             print(f"Waiting {inter_date_wait} seconds before next date...", file=sys.stderr)
             time.sleep(inter_date_wait)
 

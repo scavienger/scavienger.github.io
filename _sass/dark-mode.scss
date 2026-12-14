@@ -104,20 +104,22 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(.light-mode) {
     @include dark-theme-vars;
   }
 
-  body:not(.light-mode) {
+  html:not(.light-mode) body:not(.light-mode) {
     @include dark-syntax-highlight;
   }
 }
 
+html.dark-mode,
 body.dark-mode {
   @include dark-theme-vars;
   @include dark-syntax-highlight;
 }
 
+html.light-mode,
 body.light-mode {
   @include light-theme-vars;
 }

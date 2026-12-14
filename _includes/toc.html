@@ -2,8 +2,8 @@
 <aside class="table-of-contents" id="toc">
   <div class="toc-header">
     <h3>Table of Contents</h3>
-    <button class="toc-toggle" aria-label="Toggle table of contents">
-      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <button type="button" class="toc-toggle" aria-label="Toggle table of contents" aria-expanded="true">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <polyline points="6 9 12 15 18 9"></polyline>
       </svg>
     </button>
@@ -13,168 +13,6 @@
   </nav>
 </aside>
 
-<style>
-.table-of-contents {
-  position: sticky;
-  top: 20px;
-  max-height: calc(100vh - 40px);
-  overflow-y: auto;
-  padding: 20px;
-  background: var(--card-bg);
-  border-radius: 12px;
-  border-left: 4px solid var(--primary-color);
-  box-shadow: 0 4px 6px var(--shadow);
-  margin-bottom: 20px;
-}
-
-.toc-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.toc-header h3 {
-  margin: 0;
-  font-size: 1.1em;
-  color: var(--text-color);
-}
-
-.toc-toggle {
-  display: none;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--text-color);
-  padding: 5px;
-  transition: var(--transition);
-}
-
-.toc-toggle:hover {
-  color: var(--primary-color);
-}
-
-.toc-toggle svg {
-  transition: transform 0.3s ease;
-}
-
-.toc-nav {
-  font-size: 0.9em;
-}
-
-.toc-nav ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.toc-nav li {
-  margin: 8px 0;
-}
-
-.toc-nav a {
-  display: block;
-  color: var(--text-color);
-  text-decoration: none;
-  padding: 6px 10px;
-  border-radius: 6px;
-  transition: var(--transition);
-  opacity: 0.8;
-}
-
-.toc-nav a:hover {
-  background: rgba(255, 161, 22, 0.1);
-  opacity: 1;
-  color: var(--primary-color);
-}
-
-.toc-nav a.active {
-  background: rgba(255, 161, 22, 0.15);
-  color: var(--primary-color);
-  opacity: 1;
-  font-weight: 600;
-  border-left: 3px solid var(--primary-color);
-  padding-left: 12px;
-}
-
-.toc-nav .toc-h3 {
-  padding-left: 20px;
-  font-size: 0.95em;
-}
-
-/* Sticky state styles */
-.table-of-contents.is-sticky {
-  background: var(--card-bg);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  transition: all 0.3s ease;
-}
-
-.table-of-contents.is-sticky .toc-header {
-  cursor: pointer;
-  user-select: none;
-}
-
-.table-of-contents.is-sticky .toc-header:hover {
-  background: rgba(255, 161, 22, 0.05);
-}
-
-.table-of-contents.is-sticky .toc-header h3::after {
-  content: ' (click to expand)';
-  font-size: 0.75em;
-  opacity: 0.6;
-  font-weight: normal;
-}
-
-.table-of-contents.is-sticky.collapsed .toc-nav {
-  display: none;
-}
-
-.table-of-contents.is-sticky.collapsed .toc-header h3::after {
-  content: ' (click to expand)';
-}
-
-.table-of-contents.is-sticky:not(.collapsed) .toc-header h3::after {
-  content: ' (click to collapse)';
-}
-
-@media (max-width: 1200px) {
-  .table-of-contents {
-    position: relative;
-    top: 0;
-    max-height: none;
-  }
-
-  .toc-toggle {
-    display: block;
-  }
-
-  .toc-nav {
-    max-height: 400px;
-    overflow-y: auto;
-  }
-
-  .table-of-contents.collapsed .toc-nav {
-    display: none;
-  }
-
-  .table-of-contents.collapsed .toc-toggle svg {
-    transform: rotate(-90deg);
-  }
-}
-
-@media (max-width: 768px) {
-  .table-of-contents {
-    padding: 15px;
-  }
-
-  .toc-nav {
-    font-size: 0.85em;
-  }
-}
-</style>
-
 <script>
 (function() {
   'use strict';
@@ -182,19 +20,19 @@
   function generateTOC() {
     const toc = document.querySelector('.toc-nav');
     const content = document.querySelector('.post-content, .post-content-enhanced');
+    const tocContainer = document.getElementById('toc');
 
-    if (!toc || !content) return;
+    if (!toc || !content || !tocContainer) return;
 
     const headings = content.querySelectorAll('h2, h3');
     if (headings.length === 0) {
-      document.getElementById('toc').style.display = 'none';
+      tocContainer.style.display = 'none';
       return;
     }
 
     const ul = document.createElement('ul');
 
     headings.forEach((heading, index) => {
-      // Add ID to heading if it doesn't have one
       if (!heading.id) {
         heading.id = 'heading-' + index;
       }
@@ -227,7 +65,7 @@
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           tocLinks.forEach(link => link.classList.remove('active'));
-          const activeLink = document.querySelector(`.toc-nav a[href="#${entry.target.id}"]`);
+          const activeLink = document.querySelector(`.toc-nav a[href="#${CSS.escape(entry.target.id)}"]`);
           if (activeLink) {
             activeLink.classList.add('active');
           }
@@ -238,13 +76,22 @@
     headings.forEach(heading => observer.observe(heading));
   }
 
+  function syncAriaExpanded(tocContainer, toggle) {
+    if (toggle) {
+      const expanded = !tocContainer.classList.contains('collapsed');
+      toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    }
+  }
+
   function setupToggle() {
     const toggle = document.querySelector('.toc-toggle');
     const tocContainer = document.getElementById('toc');
 
     if (toggle && tocContainer) {
-      toggle.addEventListener('click', function() {
+      toggle.addEventListener('click', function(e) {
+        e.stopPropagation();
         tocContainer.classList.toggle('collapsed');
+        syncAriaExpanded(tocContainer, toggle);
       });
     }
   }
@@ -252,54 +99,49 @@
   function setupStickyCollapse() {
     const tocContainer = document.getElementById('toc');
     const tocHeader = document.querySelector('.toc-header');
+    const toggle = document.querySelector('.toc-toggle');
 
-    if (!tocContainer || !tocHeader) return;
+    if (!tocContainer || !tocHeader || !tocContainer.parentElement) return;
 
-    // Create a sentinel element to detect when TOC becomes sticky
+    // Place an in-flow sentinel right before TOC so sticky detection matches actual TOC position
     const sentinel = document.createElement('div');
-    sentinel.style.position = 'absolute';
-    sentinel.style.top = '0';
-    sentinel.style.height = '1px';
-    sentinel.style.width = '1px';
-    sentinel.style.visibility = 'hidden';
+    sentinel.className = 'toc-sentinel';
+    sentinel.setAttribute('aria-hidden', 'true');
     tocContainer.parentElement.insertBefore(sentinel, tocContainer);
 
-    // Observe when sentinel leaves viewport (TOC becomes sticky)
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry.isIntersecting) {
-          // TOC is now sticky
-          tocContainer.classList.add('is-sticky');
-          tocContainer.classList.add('collapsed');
+        if (!entry.isIntersecting && entry.boundingClientRect.top < 72) {
+          tocContainer.classList.add('is-sticky', 'collapsed');
         } else {
-          // TOC is back to normal position
-          tocContainer.classList.remove('is-sticky');
-          tocContainer.classList.remove('collapsed');
+          tocContainer.classList.remove('is-sticky', 'collapsed');
         }
+        syncAriaExpanded(tocContainer, toggle);
       },
-      { threshold: [0], rootMargin: '0px' }
+      { threshold: [0], rootMargin: '-72px 0px 0px 0px' }
     );
 
     observer.observe(sentinel);
 
-    // Allow manual toggle when sticky
-    tocHeader.addEventListener('click', function() {
+    tocHeader.addEventListener('click', function(e) {
+      if (e.target.closest('.toc-toggle')) return;
       if (tocContainer.classList.contains('is-sticky')) {
         tocContainer.classList.toggle('collapsed');
+        syncAriaExpanded(tocContainer, toggle);
       }
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-      generateTOC();
-      setupToggle();
-      setupStickyCollapse();
-    });
-  } else {
+  function bootTOC() {
     generateTOC();
     setupToggle();
     setupStickyCollapse();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootTOC);
+  } else {
+    bootTOC();
   }
 })();
 </script>

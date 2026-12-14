@@ -224,5 +224,173 @@ class TestAISolutionGenerator(unittest.TestCase):
         self.assertEqual(result["approach"], "Codex Hash Map Approach")
         self.assertEqual(result["solutions"]["python"], "print('codex')")
 
+    @patch.object(AISolutionGenerator, "_find_codex_binary", return_value="/usr/local/bin/codex")
+    @patch.object(AISolutionGenerator, "_generate_with_codex")
+    def test_full_regeneration_requests_fresh_metadata_even_with_existing_post(self, mock_codex, _mock_bin):
+        """When only_missing is False, Batch 1 must request fresh metadata instead of reusing existing approach."""
+        codex_gen = AISolutionGenerator(provider="codex")
+        codex_gen.batch_delay = 0.0
+        prompts_seen = []
+
+        def fake_codex(prompt, batch_idx):
+            prompts_seen.append(prompt)
+            if batch_idx == 1:
+                return json.dumps({
+                    "approach": "Fresh Approach",
+                    "time_complexity": "O(n)",
+                    "space_complexity": "O(1)",
+                    "solutions": {"cpp": "cpp", "java": "java", "python": "py", "python3": "py3", "c": "c", "csharp": "cs", "javascript": "js"},
+                })
+            return json.dumps({"solutions": {"go": "go"}})
+
+        mock_codex.side_effect = fake_codex
+        problem = dict(
+            self.sample_problem,
+            only_missing=False,
+            existing_ai_solution={
+                "approach": "Stale Old Approach",
+                "time_complexity": "O(n^2)",
+                "space_complexity": "O(n)",
+                "solutions": {"python": "old_py"},
+            },
+        )
+        result = codex_gen.generate_solution(problem)
+        self.assertEqual(result["approach"], "Fresh Approach")
+        self.assertIn('"time_complexity"', prompts_seen[0])
+        self.assertNotIn("Stale Old Approach", prompts_seen[0])
+
+    @patch.object(AISolutionGenerator, "_find_codex_binary", return_value="/usr/local/bin/codex")
+    @patch.object(AISolutionGenerator, "_generate_with_codex")
+    def test_only_missing_skips_already_solved_batches(self, mock_codex, _mock_bin):
+        """When only_missing is True, batches whose languages are already valid must be skipped."""
+        codex_gen = AISolutionGenerator(provider="codex")
+        codex_gen.batch_delay = 0.0
+        mock_codex.return_value = json.dumps({
+            "solutions": {
+                "ruby": "rb", "scala": "sc", "rust": "rs", "racket": "rk", "erlang": "er", "elixir": "ex"
+            }
+        })
+
+        existing_sols = {
+            "cpp": "ok", "java": "ok", "python": "ok", "python3": "ok", "c": "ok", "csharp": "ok", "javascript": "ok",
+            "typescript": "ok", "php": "ok", "swift": "ok", "kotlin": "ok", "dart": "ok", "go": "ok",
+            "ruby": "// Generation failed for Ruby",
+        }
+        problem = dict(
+            self.sample_problem,
+            only_missing=True,
+            existing_ai_solution={
+                "approach": "Existing Valid Approach",
+                "time_complexity": "O(n)",
+                "space_complexity": "O(n)",
+                "solutions": existing_sols,
+            },
+        )
+        result = codex_gen.generate_solution(problem)
+        self.assertEqual(mock_codex.call_count, 1)
+        self.assertEqual(result["approach"], "Existing Valid Approach")
+        self.assertEqual(result["solutions"]["ruby"], "rb")
+        self.assertEqual(result["solutions"]["cpp"], "ok")
+
+    @patch.object(AISolutionGenerator, "_load_snippet")
+    def test_clean_code_fallback_maps_go_to_golang_snippet(self, mock_load_snippet):
+        """Fallback indent unit detection must map 'go' -> 'golang' when loading snippet."""
+        mock_load_snippet.return_value = "func solve() int {\n  return 0\n}"
+        ai_code = "func solve() int {\n          x := 1\n          return x\n}"
+        cleaned = self.generator._clean_code(ai_code, "two-sum", "go", "2026-12-01")
+        for call in mock_load_snippet.call_args_list:
+            self.assertEqual(call.args[1], "golang")
+        self.assertIn("  x := 1", cleaned)
+
+    @patch("solve_with_ai.time.sleep")
+    @patch.object(AISolutionGenerator, "_generate_content")
+    def test_failed_empty_candidates_still_respects_batch_delay(self, mock_generate, mock_sleep):
+        """Empty candidates in Batch 1 must still sleep batch_delay before Batch 2."""
+        empty_resp = MagicMock()
+        empty_resp.candidates = []
+        del empty_resp.usage_metadata
+
+        ok_resp = MagicMock()
+        ok_resp.candidates = [MagicMock()]
+        ok_resp.candidates[0].finish_reason = 1
+        ok_resp.text = json.dumps({"approach": "Ok", "solutions": {"go": "func f() {}"}})
+        del ok_resp.usage_metadata
+
+        mock_generate.side_effect = [empty_resp, ok_resp, ok_resp]
+        self.generator.import_error = None
+        self.generator.client = MagicMock()
+        self.generator.batch_delay = 15.0
+
+        self.generator.solve_with_gemini(self.sample_problem)
+        self.assertEqual(mock_sleep.call_count, 2)
+        mock_sleep.assert_called_with(15.0)
+
+    def test_parse_json_response_raw_json_with_embedded_fences_and_invalid_unicode_escape(self):
+        """Raw JSON containing markdown fences in strings and invalid \\u escapes (e.g. \\union) should parse cleanly."""
+        raw = (
+            '{"approach": "Use \\union and ```python\\n{1}\\n``` example.", '
+            '"time_complexity": "O(n)", "space_complexity": "O(1)", '
+            '"solutions": {"python": "def f():\\n    return 1"}}'
+        )
+        parsed = self.generator.parse_json_response(raw)
+        self.assertNotIn("_parse_error", parsed)
+        self.assertIn("\\union", parsed["approach"])
+        self.assertEqual(parsed["solutions"]["python"], "def f():\n    return 1")
+
+    @patch.object(AISolutionGenerator, "_find_agy_binary", return_value="/Users/test/.local/bin/agy")
+    @patch("solve_with_ai.subprocess.run")
+    def test_generate_with_agy_parses_json_envelope_and_flags(self, mock_run, _mock_bin):
+        """_generate_with_agy must run in /tmp with --print= and parse the JSON envelope response."""
+        inner_payload = json.dumps({
+            "approach": "AGY Hash Map",
+            "time_complexity": "O(n)",
+            "space_complexity": "O(n)",
+            "solutions": {"python": "print('agy')"},
+        })
+        mock_proc = MagicMock()
+        mock_proc.returncode = 0
+        mock_proc.stderr = ""
+        mock_proc.stdout = json.dumps({
+            "conversation_id": "conv-123",
+            "status": "SUCCESS",
+            "response": inner_payload,
+            "usage": {"input_tokens": 100, "thinking_tokens": 0, "output_tokens": 20, "total_tokens": 120},
+        })
+        mock_run.return_value = mock_proc
+
+        agy_gen = AISolutionGenerator(provider="agy")
+        agy_gen.batch_delay = 0.0
+        result = agy_gen.generate_solution(self.sample_problem)
+
+        self.assertIsNotNone(result)
+        self.assertEqual(agy_gen.model_name, AISolutionGenerator.AGY_MODEL)
+        self.assertEqual(result["approach"], "AGY Hash Map")
+        self.assertEqual(result["solutions"]["python"], "print('agy')")
+
+        first_call = mock_run.call_args_list[0]
+        cmd = first_call.args[0]
+        self.assertEqual(first_call.kwargs["cwd"], "/tmp")
+        self.assertIn("--disable-slash-commands", cmd)
+        self.assertIn("--sandbox", cmd)
+        self.assertTrue(any(arg.startswith("--print=") for arg in cmd))
+
+    @patch.object(AISolutionGenerator, "_find_agy_binary", return_value="/Users/test/.local/bin/agy")
+    @patch("solve_with_ai.subprocess.run")
+    def test_generate_with_agy_handles_error_envelope_with_prefix_line(self, mock_run, _mock_bin):
+        """Non-SUCCESS agy envelope (even with leading error line) must raise RuntimeError."""
+        mock_proc = MagicMock()
+        mock_proc.returncode = 1
+        mock_proc.stderr = ""
+        mock_proc.stdout = (
+            'error: quota exceeded\n'
+            '{"status":"ERROR","response":"","error":"Quota limit reached"}'
+        )
+        mock_run.return_value = mock_proc
+
+        agy_gen = AISolutionGenerator(provider="agy")
+        with self.assertRaises(RuntimeError) as ctx:
+            agy_gen._generate_with_agy("prompt", 1)
+        self.assertIn("Quota limit reached", str(ctx.exception))
+
 if __name__ == '__main__':
     unittest.main()

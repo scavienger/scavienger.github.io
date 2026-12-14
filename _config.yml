@@ -13,19 +13,30 @@ plugins:
   - jekyll-feed
   - jekyll-seo-tag
 
+# RSS/Atom feed (publish daily collection at /feed.xml)
+feed:
+  path: /feed.xml
+  excerpt_only: true
+  posts_limit: 20
+  collections:
+    posts:
+      path: /feed/posts.xml
+    daily:
+      path: /feed.xml
+
 # Exclude non-post snippet files and repository tooling/docs from site build
 exclude:
   - "**/*.txt"
-  - AGENT.md
+  - .claude/
+  - .devcontainer/
+  - .pytest_cache/
   - AGENTS.md
   - CLAUDE.md
   - README.md
-  - TODO.md
-  - BRANCHING_STRATEGY.md
-  - SETUP_CHECKLIST.md
   - Gemfile
   - Gemfile.lock
   - pytest.ini
+  - data/
   - scripts/
   - tests/
   - vendor/

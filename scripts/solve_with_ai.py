@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 AI Solution Generator for LeetCode Problems
-Gemini-only (Gemini 3 Flash)
+Supports Gemini API (default for CI), Antigravity CLI (`agy`, local follow-up),
+and OpenAI Codex CLI (`codex`, optional).
 """
 
 import glob
@@ -38,10 +39,11 @@ if sys.platform == 'win32':
 
 
 class AISolutionGenerator:
-    """Generates solutions using Gemini API (default for CI) or OpenAI Codex CLI (local follow-up)"""
+    """Generates solutions using Gemini API (CI), Antigravity CLI (`agy`), or Codex CLI (`codex`)."""
 
     MODEL_NAME = "gemini-3.8-flash"
     FALLBACK_MODEL = "gemini-3-flash-preview"
+    AGY_MODEL = "gemini-4-carbon-low"
     CODEX_MODEL = "gpt-6-luna"
     CODEX_REASONING_EFFORT = "low"
     API_VERSION = "v1beta"
@@ -96,37 +98,155 @@ class AISolutionGenerator:
             pass
 
     def __init__(self, provider: Optional[str] = None, model_name: Optional[str] = None):
-        self._load_dotenv_if_present()
         self.provider = (provider or os.getenv("AI_PROVIDER", "gemini")).strip().lower()
         self.codex_reasoning_effort = os.getenv("CODEX_REASONING_EFFORT", self.CODEX_REASONING_EFFORT)
+        self.agy_effort = os.getenv("AGY_EFFORT", "").strip()
 
-        if self.provider == "codex":
+        if self.provider == "agy":
+            self.model_name = model_name or os.getenv("AGY_MODEL", self.AGY_MODEL)
+        elif self.provider == "codex":
             self.model_name = model_name or os.getenv("CODEX_MODEL", self.CODEX_MODEL)
         else:
+            self._load_dotenv_if_present()
             self.model_name = model_name or os.getenv("GEMINI_MODEL", self.MODEL_NAME)
         self.active_model = self.model_name
 
-        # Initialize Gemini client (explicitly use v1beta so preview models work in google-genai >= 3.0)
+        # Initialize Gemini client only when using Gemini provider
+        # (explicitly use v1beta so preview models work in google-genai >= 3.0)
         self.client = None
         self.import_error = _GENAI_IMPORT_ERROR
-        gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-        if genai and gemini_key:
-            try:
-                self.client = genai.Client(
-                    api_key=gemini_key,
-                    http_options={"api_version": self.API_VERSION},
-                )
-            except TypeError:
-                self.client = genai.Client(api_key=gemini_key)
+        if self.provider == "gemini":
+            gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+            if genai and gemini_key:
+                try:
+                    self.client = genai.Client(
+                        api_key=gemini_key,
+                        http_options={"api_version": self.API_VERSION},
+                    )
+                except TypeError:
+                    self.client = genai.Client(api_key=gemini_key)
 
         # Batch delay configuration:
         # - Gemini free tier (5 RPM): default 15s between batches
-        # - Codex CLI (ChatGPT subscription): default 1s between batches
-        default_delay = "1" if self.provider == "codex" else "15"
+        # - Local CLI providers (agy / codex): default 1s between batches
+        default_delay = "1" if self.provider in ("agy", "codex") else "15"
         try:
             self.batch_delay = float(os.getenv("BATCH_DELAY_SECONDS", default_delay))
         except ValueError:
             self.batch_delay = float(default_delay)
+
+    def _find_agy_binary(self) -> Optional[str]:
+        """Locate the Antigravity CLI (`agy`) executable on the system."""
+        env_bin = os.getenv("AGY_BIN")
+        if env_bin and os.path.exists(env_bin):
+            return env_bin
+        which_bin = shutil.which("agy")
+        if which_bin and os.path.exists(which_bin):
+            return which_bin
+        for cand in (
+            os.path.expanduser("~/.local/bin/agy"),
+            "/opt/homebrew/bin/agy",
+            "/usr/local/bin/agy",
+        ):
+            if os.path.exists(cand):
+                return cand
+        return None
+
+    def _parse_agy_envelope(self, stdout_text: str) -> Optional[Dict]:
+        """Extract the JSON envelope returned by `agy --output-format json`."""
+        text = (stdout_text or "").strip()
+        if not text:
+            return None
+        try:
+            parsed = json.loads(text)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
+
+        # Fallback: scan lines from the end in case warnings/errors preceded the JSON line
+        for line in reversed(text.splitlines()):
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                parsed = json.loads(line)
+                if isinstance(parsed, dict) and ("response" in parsed or "status" in parsed):
+                    return parsed
+            except json.JSONDecodeError:
+                continue
+        return None
+
+    def _generate_with_agy(self, prompt: str, batch_index: int) -> str:
+        """Execute a single batch prompt non-interactively via Antigravity CLI (`agy --print`)."""
+        agy_bin = self._find_agy_binary()
+        if not agy_bin:
+            raise RuntimeError(
+                "Antigravity CLI (`agy`) binary not found. Install agy or set AGY_BIN."
+            )
+
+        agy_prompt = (
+            prompt
+            + "\n\nIMPORTANT: Do NOT call any tools, read files, or run commands. "
+            "Respond immediately in a single turn with ONLY the raw JSON object."
+        )
+
+        cmd = [
+            agy_bin,
+            "--disable-slash-commands",
+            "--sandbox",
+            "--model",
+            self.model_name,
+            "--output-format",
+            "json",
+            "--print-timeout",
+            "300s",
+        ]
+        if self.agy_effort:
+            cmd.extend(["--effort", self.agy_effort])
+        # Attach prompt via `--print=<prompt>` so a leading '-' is never parsed as a CLI flag
+        cmd.append(f"--print={agy_prompt}")
+
+        proc = subprocess.run(
+            cmd,
+            cwd="/tmp",
+            stdin=subprocess.DEVNULL,
+            text=True,
+            capture_output=True,
+            timeout=330,
+        )
+
+        envelope = self._parse_agy_envelope(proc.stdout or "")
+        if envelope:
+            usage = envelope.get("usage")
+            if isinstance(usage, dict):
+                print(
+                    f"[AGY] Batch {batch_index} ({self.model_name}) Usage: "
+                    f"input_tokens: {usage.get('input_tokens', 0)}, "
+                    f"thinking_tokens: {usage.get('thinking_tokens', 0)}, "
+                    f"output_tokens: {usage.get('output_tokens', 0)}, "
+                    f"total_tokens: {usage.get('total_tokens', 0)}",
+                    file=sys.stderr,
+                )
+
+            status = str(envelope.get("status", "")).upper()
+            if proc.returncode != 0 or (status and status != "SUCCESS"):
+                err_msg = envelope.get("error") or proc.stderr or proc.stdout or f"exit code {proc.returncode}"
+                raise RuntimeError(f"agy --print failed ({status or f'exit {proc.returncode}'}): {self._compact_detail(str(err_msg))}")
+
+            response_text = str(envelope.get("response", "")).strip()
+            if not response_text:
+                raise RuntimeError("agy --print returned an empty response")
+            return response_text
+
+        if proc.returncode != 0:
+            err_snippet = self._compact_detail(proc.stderr or proc.stdout or f"exit code {proc.returncode}")
+            raise RuntimeError(f"agy --print failed (exit {proc.returncode}): {err_snippet}")
+
+        output_text = (proc.stdout or "").strip()
+        if not output_text:
+            raise RuntimeError("agy --print returned no output")
+        return output_text
 
     def _find_codex_binary(self) -> Optional[str]:
         """Locate the OpenAI Codex CLI executable on the system."""
@@ -659,7 +779,8 @@ class AISolutionGenerator:
                     # Determine indent unit from snippet if available, else default to 4
                     indent_unit = 4
                     if problem_slug and lang_slug:
-                        template = self._load_snippet(problem_slug, lang_slug, problem_date)
+                        file_key = self._get_filename_key(lang_slug)
+                        template = self._load_snippet(problem_slug, file_key, problem_date)
                         if template:
                             indent_unit = self._detect_indent_unit(template)
 
@@ -691,38 +812,45 @@ class AISolutionGenerator:
         if not response_text or not isinstance(response_text, str):
             return self._create_error_response("" if response_text is None else str(response_text))
         try:
-            # 1. Try to find JSON within markdown code blocks first
-            json_match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", response_text, re.DOTALL)
-            if json_match:
-                json_str = json_match.group(1)
+            # 1. Prefer direct raw JSON if the response already starts with '{'
+            stripped_response = response_text.strip()
+            if stripped_response.startswith('{') and stripped_response.rfind('}') > 0:
+                json_str = stripped_response[:stripped_response.rfind('}') + 1]
             else:
-                # 2. Fallback: Find first '{' and last '}'
-                start = response_text.find('{')
-                end = response_text.rfind('}') + 1
-                if start != -1 and end > start:
-                    json_str = response_text[start:end]
+                # 2. Try to find JSON within markdown code blocks
+                json_match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", response_text, re.DOTALL)
+                if json_match:
+                    json_str = json_match.group(1)
                 else:
-                    # If response_mime_type is json, the whole text might be json
-                    try:
-                        json.loads(response_text)
-                        json_str = response_text
-                    except:
+                    # 3. Fallback: Find first '{' and last '}'
+                    start = response_text.find('{')
+                    end = response_text.rfind('}') + 1
+                    if start != -1 and end > start:
+                        json_str = response_text[start:end]
+                    else:
                         return self._create_error_response(response_text)
 
-            # 3. Fix common JSON corruption from Gemini
-            # A. Fix invalid JSON escapes (e.g. \max in LaTeX -> \\max)
+            # 4. Fix common JSON corruption from LLMs
+            # A. Fix invalid JSON escapes (e.g. \max or \union in LaTeX -> \\max, \\union)
+            hex_chars = set("0123456789abcdefABCDEF")
+
             def fix_escapes(s):
                 res = []
                 i = 0
-                while i < len(s):
+                n = len(s)
+                while i < n:
                     if s[i] == '\\':
-                        if i + 1 < len(s):
-                            if s[i+1] in ['\\', '"', '/', 'b', 'f', 'n', 'r', 't', 'u']:
-                                res.append(s[i:i+2])
+                        if i + 1 < n:
+                            nxt = s[i + 1]
+                            if nxt in ('\\', '"', '/', 'b', 'f', 'n', 'r', 't'):
+                                res.append(s[i:i + 2])
                                 i += 2
+                            elif nxt == 'u' and i + 5 < n and all(c in hex_chars for c in s[i + 2:i + 6]):
+                                res.append(s[i:i + 6])
+                                i += 6
                             else:
                                 res.append('\\\\')
-                                res.append(s[i+1])
+                                res.append(nxt)
                                 i += 2
                         else:
                             res.append('\\\\')
@@ -866,12 +994,16 @@ class AISolutionGenerator:
         # 3 requests (EASY or unknown)
         return self.LANGUAGE_BATCHES
 
-    def _is_valid_code(self, code: object) -> bool:
+    @staticmethod
+    def is_valid_code(code: object) -> bool:
         """Return True if a language solution string is non-empty and not an error placeholder."""
         if not isinstance(code, str) or not code.strip():
             return False
         lowered = code.lower()
         return "generation failed" not in lowered and "failed to parse response" not in lowered
+
+    def _is_valid_code(self, code: object) -> bool:
+        return self.is_valid_code(code)
 
     def _seed_existing_solution(self, problem_data: Dict, final_solution: Dict) -> None:
         """Seed final_solution with valid metadata and language solutions from an existing post if present."""
@@ -903,22 +1035,24 @@ class AISolutionGenerator:
                 return False
         return True
 
-    def solve_with_codex(self, problem_data: Dict) -> Optional[Dict]:
-        """Generate solution using OpenAI Codex CLI (`codex exec`) with ChatGPT subscription."""
-        codex_bin = self._find_codex_binary()
-        if not codex_bin:
-            print("Codex CLI binary not found. Install @openai/codex or set CODEX_BIN.", file=sys.stderr)
-            return None
-
+    def _run_batched_generation(
+        self,
+        problem_data: Dict,
+        provider_label: str,
+        execute_batch,
+    ) -> Dict:
+        """Shared batch loop for Gemini and Codex providers."""
         problem_slug = problem_data.get("title_slug", "")
         problem_date = problem_data.get("date", "")
         difficulty = problem_data.get("difficulty", "")
-        final_solution: Dict = {"solutions": {}}
-        self._seed_existing_solution(problem_data, final_solution)
-        total_elapsed_time = 0.0
-
-        batches = self._get_batches_for_difficulty(difficulty)
         only_missing = bool(problem_data.get("only_missing"))
+
+        final_solution: Dict = {"solutions": {}}
+        if only_missing:
+            self._seed_existing_solution(problem_data, final_solution)
+
+        total_elapsed_time = 0.0
+        batches = self._get_batches_for_difficulty(difficulty)
 
         for i, batch in enumerate(batches):
             if only_missing and self._is_batch_already_solved(final_solution, batch):
@@ -927,7 +1061,7 @@ class AISolutionGenerator:
 
             print(f"  - Batch {i+1}/{len(batches)}: {', '.join(batch)}", file=sys.stderr)
             try:
-                include_metadata = (i == 0 and not final_solution.get("approach")) or not final_solution.get("approach")
+                include_metadata = not final_solution.get("approach")
                 prompt = self.create_prompt(
                     problem_data,
                     batch,
@@ -935,27 +1069,57 @@ class AISolutionGenerator:
                     reference_solution=final_solution if not include_metadata else None,
                 )
                 start_time = time.time()
-                response_text = self._generate_with_codex(prompt, i + 1)
-                end_time = time.time()
-                total_elapsed_time += (end_time - start_time)
+                response_text, batch_error = execute_batch(prompt, i + 1)
+                total_elapsed_time += time.time() - start_time
 
-                batch_result = self.parse_json_response(response_text, problem_slug, problem_date)
-                if batch_result and batch_result.get("_parse_error"):
-                    self._fill_failed_batch(final_solution, batch, "Parsing failed")
-                elif batch_result and "solutions" in batch_result:
-                    batch_result.pop("_parse_error", None)
-                    self._merge_solutions(final_solution, batch_result)
+                if batch_error:
+                    self._fill_failed_batch(final_solution, batch, batch_error)
                 else:
-                    self._fill_failed_batch(final_solution, batch, "Parsing failed")
+                    batch_result = self.parse_json_response(response_text, problem_slug, problem_date)
+                    if batch_result and batch_result.get("_parse_error"):
+                        self._fill_failed_batch(final_solution, batch, "Parsing failed")
+                    elif batch_result and "solutions" in batch_result:
+                        batch_result.pop("_parse_error", None)
+                        self._merge_solutions(final_solution, batch_result)
+                    else:
+                        self._fill_failed_batch(final_solution, batch, "Parsing failed")
             except Exception as e:
-                print(f"Error with Codex Batch {i+1}: {e}", file=sys.stderr)
+                print(f"Error with {provider_label} Batch {i+1}: {e}", file=sys.stderr)
                 self._fill_failed_batch(final_solution, batch, f"Error: {str(e)}")
 
-            if i < len(batches) - 1:
+            has_more_work = any(
+                not (only_missing and self._is_batch_already_solved(final_solution, next_batch))
+                for next_batch in batches[i + 1:]
+            )
+            if has_more_work:
                 time.sleep(self.batch_delay)
 
         final_solution["elapsed_time"] = total_elapsed_time
         return final_solution
+
+    def solve_with_agy(self, problem_data: Dict) -> Optional[Dict]:
+        """Generate solution using Antigravity CLI (`agy --print`)."""
+        agy_bin = self._find_agy_binary()
+        if not agy_bin:
+            print("Antigravity CLI (`agy`) binary not found. Install agy or set AGY_BIN.", file=sys.stderr)
+            return None
+
+        def _exec_agy_batch(prompt: str, batch_num: int):
+            return self._generate_with_agy(prompt, batch_num), None
+
+        return self._run_batched_generation(problem_data, "AGY", _exec_agy_batch)
+
+    def solve_with_codex(self, problem_data: Dict) -> Optional[Dict]:
+        """Generate solution using OpenAI Codex CLI (`codex exec`) with ChatGPT subscription."""
+        codex_bin = self._find_codex_binary()
+        if not codex_bin:
+            print("Codex CLI binary not found. Install @openai/codex or set CODEX_BIN.", file=sys.stderr)
+            return None
+
+        def _exec_codex_batch(prompt: str, batch_num: int):
+            return self._generate_with_codex(prompt, batch_num), None
+
+        return self._run_batched_generation(problem_data, "Codex", _exec_codex_batch)
 
     def solve_with_gemini(self, problem_data: Dict) -> Optional[Dict]:
         """Generate solution using Gemini (Batched)"""
@@ -967,113 +1131,65 @@ class AISolutionGenerator:
             print("Gemini API key not found. Set GEMINI_API_KEY or GOOGLE_API_KEY.", file=sys.stderr)
             return None
 
-        problem_slug = problem_data.get('title_slug', '')
-        problem_date = problem_data.get('date', '')
-        difficulty = problem_data.get('difficulty', '')
-        final_solution = {"solutions": {}}
-        self._seed_existing_solution(problem_data, final_solution)
-        total_elapsed_time = 0.0
-        
-        batches = self._get_batches_for_difficulty(difficulty)
-        only_missing = bool(problem_data.get("only_missing"))
-        
-        for i, batch in enumerate(batches):
-            if only_missing and self._is_batch_already_solved(final_solution, batch):
-                print(f"  - Batch {i+1}/{len(batches)}: {', '.join(batch)} [already solved, skipping]", file=sys.stderr)
-                continue
+        def _exec_gemini_batch(prompt: str, batch_num: int):
+            response = self._generate_with_backoff(prompt, batch_num)
 
-            print(f"  - Batch {i+1}/{len(batches)}: {', '.join(batch)}", file=sys.stderr)
-            try:
-                include_metadata = (i == 0 and not final_solution.get("approach")) or not final_solution.get("approach")
-                prompt = self.create_prompt(
-                    problem_data,
-                    batch,
-                    include_metadata=include_metadata,
-                    reference_solution=final_solution if not include_metadata else None,
+            # Log usage metadata if available (including thoughts_token_count for thinking models)
+            if hasattr(response, "usage_metadata"):
+                usage = response.usage_metadata
+                thoughts_tokens = getattr(usage, "thoughts_token_count", 0) or 0
+                print(
+                    f"[Gemini] Batch {batch_num} Usage: prompt_token_count: {usage.prompt_token_count}, "
+                    f"thoughts_token_count: {thoughts_tokens}, "
+                    f"candidates_token_count: {usage.candidates_token_count}, "
+                    f"total_token_count: {usage.total_token_count}",
+                    file=sys.stderr,
                 )
-                start_time = time.time()
-                response = self._generate_with_backoff(prompt, i + 1)
-                end_time = time.time()
-                batch_time = end_time - start_time
-                total_elapsed_time += batch_time
-                
-                # Log usage metadata if available (including thoughts_token_count for thinking models)
-                if hasattr(response, 'usage_metadata'):
-                    usage = response.usage_metadata
-                    thoughts_tokens = getattr(usage, 'thoughts_token_count', 0) or 0
-                    print(
-                        f"[Gemini] Batch {i+1} Usage: prompt_token_count: {usage.prompt_token_count}, "
-                        f"thoughts_token_count: {thoughts_tokens}, "
-                        f"candidates_token_count: {usage.candidates_token_count}, "
-                        f"total_token_count: {usage.total_token_count}",
-                        file=sys.stderr,
-                    )
 
-                # Check for blocked/empty response or finish reason
-                # Safely access candidate
-                if not getattr(response, "candidates", None):
-                     print(f"[Gemini] Batch {i+1} Failed: No candidates returned.", file=sys.stderr)
-                     if hasattr(response, 'prompt_feedback'):
-                         print(f"[Gemini] Prompt Feedback: {response.prompt_feedback}", file=sys.stderr)
-                     self._fill_failed_batch(final_solution, batch, "No candidates returned")
-                     continue
+            if not getattr(response, "candidates", None):
+                print(f"[Gemini] Batch {batch_num} Failed: No candidates returned.", file=sys.stderr)
+                if hasattr(response, "prompt_feedback"):
+                    print(f"[Gemini] Prompt Feedback: {response.prompt_feedback}", file=sys.stderr)
+                return None, "No candidates returned"
 
-                candidate = response.candidates[0]
-                finish_reason = getattr(candidate, "finish_reason", None)
-                reason_str = self._normalize_finish_reason(finish_reason)
-                if reason_str not in (None, "STOP"):
-                    print(f"[Gemini] Batch {i+1} stopped. Reason: {reason_str}", file=sys.stderr)
+            candidate = response.candidates[0]
+            finish_reason = getattr(candidate, "finish_reason", None)
+            reason_str = self._normalize_finish_reason(finish_reason)
+            if reason_str not in (None, "STOP"):
+                print(f"[Gemini] Batch {batch_num} stopped. Reason: {reason_str}", file=sys.stderr)
+                if reason_str == "SAFETY":
+                    print(f"[Gemini] Safety Ratings: {candidate.safety_ratings}", file=sys.stderr)
 
-                    if reason_str == "SAFETY":
-                        print(f"[Gemini] Safety Ratings: {candidate.safety_ratings}", file=sys.stderr)
+            if not getattr(candidate, "content", None) or not getattr(candidate.content, "parts", None):
+                reason = reason_str or "No content"
+                return None, f"Generation failed: {reason}"
 
-                # If it's safety/recitation or empty content, we might not have text parts
-                if not getattr(candidate, "content", None) or not getattr(candidate.content, "parts", None):
-                    reason = reason_str or "No content"
-                    self._fill_failed_batch(final_solution, batch, f"Generation failed: {reason}")
-                    continue
+            try:
+                response_text = getattr(response, "text", None)
+                if not isinstance(response_text, str):
+                    response_text = "" if response_text is None else str(response_text)
+                return response_text, None
+            except ValueError as ve:
+                print(f"[Gemini] Batch {batch_num} Error accessing text: {ve}", file=sys.stderr)
+                return None, f"Error accessing text: {str(ve)}"
 
-                # Store raw response safely
-                try:
-                    response_text = getattr(response, "text", None)
-                    if not isinstance(response_text, str):
-                        response_text = "" if response_text is None else str(response_text)
-                    batch_result = self.parse_json_response(response_text, problem_slug, problem_date)
-                    if batch_result and batch_result.get("_parse_error"):
-                        self._fill_failed_batch(final_solution, batch, "Parsing failed")
-                    elif batch_result and "solutions" in batch_result:
-                        batch_result.pop("_parse_error", None)
-                        self._merge_solutions(final_solution, batch_result)
-                    else:
-                        self._fill_failed_batch(final_solution, batch, "Parsing failed")
-                except ValueError as ve:
-                    # response.text raises ValueError if there are no valid parts
-                    print(f"[Gemini] Batch {i+1} Error accessing text: {ve}", file=sys.stderr)
-                    self._fill_failed_batch(final_solution, batch, f"Error accessing text: {str(ve)}")
-
-            except Exception as e:
-                print(f"Error with Gemini Batch {i+1}: {e}", file=sys.stderr)
-                self._fill_failed_batch(final_solution, batch, f"Error: {str(e)}")
-
-            if i < len(batches) - 1:
-                time.sleep(self.batch_delay)
-
-        final_solution["elapsed_time"] = total_elapsed_time
-        return final_solution
+        return self._run_batched_generation(problem_data, "Gemini", _exec_gemini_batch)
 
     def _fill_failed_batch(self, final_solution: Dict, batch: list, error_msg: str) -> None:
         """Fill failed languages with error placeholders (without overwriting already-valid solutions)."""
         if "solutions" not in final_solution:
             final_solution["solutions"] = {}
-        
+
         for lang in batch:
-            key = lang.lower().replace("c++", "cpp").replace("c#", "csharp")
+            key = self._get_json_key(lang)
             if not self._is_valid_code(final_solution["solutions"].get(key)):
                 final_solution["solutions"][key] = f"// Generation failed for {lang}\n// Reason: {error_msg}"
 
     def generate_solution(self, problem_data: Dict) -> Optional[Dict]:
-        """Generate solution using the configured provider ('gemini' or 'codex')."""
+        """Generate solution using the configured provider ('gemini', 'agy', or 'codex')."""
         print(f"Generating solution with {self.model_name} (provider={self.provider})...", file=sys.stderr)
+        if self.provider == "agy":
+            return self.solve_with_agy(problem_data)
         if self.provider == "codex":
             return self.solve_with_codex(problem_data)
         return self.solve_with_gemini(problem_data)

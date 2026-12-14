@@ -225,8 +225,16 @@ permalink: /calendar/
     if (activeYear !== null) renderYear(activeYear);
   });
 
-  if (yearTabs.length > 0) {
-    renderYear(parseInt(yearTabs[0].getAttribute('data-year'), 10));
+  function initCalendar() {
+    if (yearTabs.length > 0) {
+      renderYear(parseInt(yearTabs[0].getAttribute('data-year'), 10));
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCalendar);
+  } else {
+    initCalendar();
   }
 })();
 </script>

@@ -6,13 +6,6 @@
 (function () {
   'use strict';
 
-  // Wait for DOM to be ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-
   function init() {
     // Find all code blocks with syntax highlighting (inside .highlight class)
     // Skip plain <pre> tags used in problem descriptions
@@ -30,6 +23,7 @@
 
       // Create copy button
       const button = document.createElement('button');
+      button.type = 'button';
       button.className = 'copy-code-btn';
       button.textContent = 'Copy';
       button.setAttribute('aria-label', 'Copy code to clipboard');
@@ -104,13 +98,16 @@
    * @param {HTMLElement} button - The copy button element
    */
   function showCopySuccess(button) {
-    const originalText = button.textContent;
+    if (button._copyResetTimer) {
+      clearTimeout(button._copyResetTimer);
+    }
     button.classList.add('copied');
     button.textContent = '✅ Copied';
 
-    setTimeout(() => {
+    button._copyResetTimer = setTimeout(() => {
       button.classList.remove('copied');
-      button.textContent = originalText;
+      button.textContent = 'Copy';
+      button._copyResetTimer = null;
     }, 2000);
   }
 
@@ -119,20 +116,28 @@
    * @param {HTMLElement} button - The copy button element
    */
   function showCopyError(button) {
-    const originalText = button.textContent;
+    if (button._copyResetTimer) {
+      clearTimeout(button._copyResetTimer);
+    }
     button.textContent = 'Failed';
     button.style.backgroundColor = '#ef4444';
     button.style.borderColor = '#dc2626';
 
-    setTimeout(() => {
-      button.textContent = originalText;
+    button._copyResetTimer = setTimeout(() => {
+      button.textContent = 'Copy';
       button.style.backgroundColor = '';
       button.style.borderColor = '';
+      button._copyResetTimer = null;
     }, 2000);
   }
 
-  // Re-initialize when content dynamically loaded (e.g., for SPAs)
-  if (typeof MutationObserver !== 'undefined') {
+  // Re-initialize when content dynamically loaded (start observing only after body exists)
+  let observerStarted = false;
+  function startObserver() {
+    if (observerStarted || typeof MutationObserver === 'undefined' || !document.body) {
+      return;
+    }
+    observerStarted = true;
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.addedNodes.length) {
@@ -150,5 +155,16 @@
       childList: true,
       subtree: true
     });
+  }
+
+  function boot() {
+    init();
+    startObserver();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
   }
 })();

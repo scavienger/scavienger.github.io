@@ -1,292 +1,109 @@
 # LeetCode Daily Challenge Blog
 
-Automated blog that fetches and posts LeetCode Daily Challenge problems every day at 00:00 UTC (midnight UTC).
+Automated Jekyll blog hosted on GitHub Pages (`https://scavienger.github.io`) that fetches each day's LeetCode Daily Challenge at **00:00 UTC**, generates solutions in **19 programming languages** with complexity analysis, and publishes them automatically.
 
 ## Features
 
-- **Automated Daily Posts**: GitHub Actions fetches the daily LeetCode problem and creates a new blog post automatically
-- **AI-Generated Solutions**: Solutions in 19 programming languages with Pure CSS tabs
-- **Gemini-only AI**: Powered by `gemini-3-flash-preview` (with automatic `gemini-2.5-flash` fallback) via `google-genai` (`v1beta`)
-- **Manual Regeneration**: Update existing posts with new AI solutions via workflow or command line
-- **Jekyll-powered**: Clean, fast static site hosted on GitHub Pages
-- **Modern UI**: Beautiful, responsive design with dark mode support and code copy buttons
-- **Navigation**: Archive, difficulty, and topic-based browsing
-- **Smart Caching**: Efficient date-to-problem mapping for fast regeneration
-
-## Quick Start
-
-### 1. Enable GitHub Pages
-
-1. Go to repository Settings → Pages
-2. Source: Deploy from a branch
-3. Branch: Select `master` and `/root` folder
-4. Save
-
-### 2. Enable GitHub Actions Permissions
-
-1. Go to repository Settings → Actions → General
-2. Workflow permissions: Select "Read and write permissions"
-3. Save
-
-### 3. Configure AI Provider (Optional but Recommended)
-
-To enable AI-generated solutions, add your API key:
-
-#### Gemini (Only Provider)
-
-| Provider | Model | Secret Name | Get API Key |
-|----------|-------|-------------|-------------|
-| **Gemini** ✨ | `gemini-3.8-flash` (fallback: `gemini-3-flash-preview` on 429) | `GEMINI_API_KEY` | [Get Key](https://aistudio.google.com/app/apikey) |
-
-#### Setup Instructions
-
-1. **Add API Key to GitHub Secrets**
-   - Go to repository Settings → Secrets and variables → Actions
-   - Click "New repository secret"
-   - Add `GEMINI_API_KEY`
-
-2. **Model Behavior**
-   - **gemini-3.8-flash** (switches to **gemini-3-flash-preview** on 429 rate limit)
-
-**Notes:**
-- Only API keys go in Secrets (sensitive data)
-- Without an API key, posts will only have problem descriptions without solutions
-
-### 4. Test the Workflow
-
-You can manually trigger the workflow to test:
-
-1. Go to Actions tab
-2. Select "LeetCode Daily Challenge" workflow
-3. Click "Run workflow"
-4. Choose AI model (default: Gemini)
+- **Automated Daily Publishing**: GitHub Actions runs daily at `00:00 UTC` to fetch the challenge, generate solutions, and push to `master`.
+- **19 Programming Languages**: C++, Java, Python, Python3, C, C#, JavaScript, TypeScript, PHP, Swift, Kotlin, Dart, Go, Ruby, Scala, Rust, Racket, Erlang, and Elixir — rendered with Pure CSS tabs, saved language preference, and one-click code copy.
+- **Dual AI Provider Strategy**:
+  - **GitHub Actions (Daily Automation)**: Google Gemini (`gemini-3.8-flash`, automatic fallback to `gemini-3-flash-preview` on `429`/`503`) via `google-genai` (`v1beta`).
+  - **Local Follow-up**: Antigravity CLI (`--provider agy`, default `gemini-4-carbon-low`, overridable via `--model`, e.g. `claude-sonnet-5-5-low`) to backfill missed dates without consuming the Gemini free-tier daily quota (`--provider codex` also remains optionally supported).
+- **Editorial UI & Discovery**:
+  - Light/Dark mode with system preference detection and anti-flash loading
+  - Home page with cascading Year/Month filters, difficulty pills, personal Solved/Bookmark filters, and live search
+  - **Calendar** (`/calendar/`): 52-week contribution-style activity heatmap
+  - **Topics** (`/topics/`): Interactive algorithmic topic browser with problem share breakdown
+  - **Global Quick Search**: `Cmd+K` / `Ctrl+K` / `/` command palette powered by `/search.json`
+  - **RSS / Atom Feed**: Daily challenge feed published at `/feed.xml`
 
 ## Project Structure
 
-```
+```text
 scavienger.github.io/
-├── _config.yml              # Jekyll configuration
-├── Gemfile                  # Ruby dependencies
-├── index.md                 # Home page
-├── _layouts/
-│   ├── home.html           # Homepage layout
-│   └── post.html           # Post layout with TOC
-├── _posts/                 # Auto-generated blog posts (nested by date)
-│   └── _daily/             # Daily challenges
-│       └── YYYY/MM/DD/     # Year/Month/Day folders
-│           ├── slug.md     # Post file
-│           └── *.txt       # Code snippets for each language
-├── .github/
-│   └── workflows/
-│       ├── leetcode-daily.yml         # Daily automation workflow
-│       ├── regenerate-solution.yml    # Manual regeneration workflow
-│       └── generate-post-by-date.yml  # Generate by specific date
+├── .github/workflows/
+│   ├── leetcode-daily.yml         # Daily 00:00 UTC automated post generation
+│   ├── generate-post-by-date.yml  # Manual post generation / regeneration (single date or range)
+│   └── ci.yml                     # Python pytest & Jekyll build verification
+├── _includes/                     # Header, head, TOC, dark mode toggle, search palette
+├── _layouts/                      # Editorial home & post detail layouts
+├── _posts/_daily/YYYY/MM/DD/      # Generated posts ({slug}.md) and official code templates (*.txt)
+├── _sass/                         # Editorial light/dark stylesheets
+├── assets/                        # SCSS entrypoint, favicon, and vanilla JS modules
+├── data/daily_challenges.json     # Cached date -> LeetCode problem mapping
 ├── scripts/
-│   ├── requirements.txt     # Python dependencies
-│   ├── generate_posts.py    # Unified generator (fetch + solve + post)
-│   ├── solve_with_ai.py     # AI solution generator
-│   └── generate_post.py     # Jekyll post generator
-├── data/                    # Cache files
-│   └── daily_challenges.json   # Cached daily challenge mappings
-└── assets/
-    └── js/
-        ├── dark-mode.js     # Dark mode toggle
-        ├── code-tabs.js     # Code tab interactions
-        └── code-copy.js     # Code copy functionality
+│   ├── prompts/                   # External prompt templates (metadata + code-only batches)
+│   ├── generate_posts.py          # Unified CLI (fetch, cache, solve, render)
+│   ├── solve_with_ai.py           # Batched Gemini / AGY / Codex solution generator
+│   ├── generate_post.py           # Jekyll markdown post renderer
+│   └── requirements.txt           # Python dependencies
+├── tests/                         # Pytest unit test suite
+├── index.md / calendar.md / tags.md / search.json
+├── _config.yml / Gemfile / pytest.ini
+├── AGENTS.md                      # Single source of truth for AI agents & maintainers
+└── CLAUDE.md                      # Pointer to AGENTS.md for Claude Code
 ```
 
-## How It Works
+## Quick Start (GitHub Setup)
 
-### Daily Automation
-
-1. **Scheduled Trigger**: GitHub Actions runs daily at 00:00 UTC (midnight UTC)
-2. **Fetch Challenges**: Queries LeetCode GraphQL API for daily challenges
-3. **Cache Mapping**: Stores date-to-problem mappings in `data/daily_challenges.json`
-4. **Fetch Problem Details**: Gets problem content, examples, hints, and code templates
-5. **Save Snippets**: Stores code templates for all 19 languages
-6. **AI Solutions**: Generates solutions in 19 languages with approach and complexity analysis
-7. **Generate Post**: Creates markdown file with Gemini solution and code tabs
-8. **Auto Deploy**: GitHub Pages automatically builds and deploys the updated site
-
-### Manual Regeneration
-
-**Via GitHub Actions UI:**
-
-1. Go to **Actions** → **Regenerate AI Solution for Post**
-2. Click **Run workflow**
-3. Enter the post date (YYYY-MM-DD format, e.g., `2025-11-23`)
-4. Click **Run workflow**
-
-**Via Command Line:**
-
-```bash
-# Set up environment
-export GEMINI_API_KEY="your-key-here"
-
-# Regenerate (Gemini only)
-python scripts/generate_posts.py 2025-11-23
-```
-
-This is useful for:
-- Regenerating solutions with improved prompts
-- Adding solutions to posts that were created without AI keys
-
-## AI Models
-
-- **gemini-3-flash-preview**
-
-## Supported Programming Languages
-
-All 19 languages supported by LeetCode:
-
-1. C++
-2. Java
-3. Python
-4. Python3
-5. C
-6. C#
-7. JavaScript
-8. TypeScript
-9. PHP
-10. Swift
-11. Kotlin
-12. Dart
-13. Go
-14. Ruby
-15. Scala
-16. Rust
-17. Racket
-18. Erlang
-19. Elixir
+1. **GitHub Pages**: `Settings` → `Pages` → Source: `Deploy from a branch`, Branch: `master` / `/ (root)`.
+2. **Actions Permissions**: `Settings` → `Actions` → `General` → Workflow permissions: `Read and write permissions`.
+3. **API Secret**: `Settings` → `Secrets and variables` → `Actions` → add `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/app/apikey).
 
 ## Local Development
 
 ### Prerequisites
 
-- Ruby (>= 2.7)
-- Bundler
-- Python (>= 3.8)
+- Python 3.11+
+- Ruby 3.2+ and Bundler (for local Jekyll preview)
 
-### Running Locally
+### Python Environment & Tests
 
 ```bash
-# Install Ruby dependencies
+python3 -m venv venv
+./venv/bin/pip install -r scripts/requirements.txt pytest
+
+# Run unit tests
+./venv/bin/pytest -v
+```
+
+### Generate or Backfill Posts
+
+```bash
+# List dates missing a post file or missing AI solutions (newest first)
+./venv/bin/python scripts/generate_posts.py --list-missing
+
+# Generate with Gemini API (uses GEMINI_API_KEY from env or .env)
+./venv/bin/python scripts/generate_posts.py 2026-12-01
+
+# Generate a date range
+./venv/bin/python scripts/generate_posts.py 2026-12-01 2026-12-05
+
+# Local follow-up with Antigravity CLI (does not consume Gemini free-tier API quota)
+./venv/bin/python scripts/generate_posts.py --provider agy 2026-12-02
+
+# Fill only failed/missing language batches on an existing post
+./venv/bin/python scripts/generate_posts.py --provider agy --only-missing 2026-12-11
+```
+
+### Preview Site Locally
+
+```bash
 bundle install
-
-# Serve the site locally
 bundle exec jekyll serve
-
-# Visit http://localhost:4000
+# Open http://localhost:4000
 ```
 
-### Testing the Scripts
+## GitHub Actions Workflows
 
-```bash
-# Install Python dependencies
-pip install -r scripts/requirements.txt
+- **LeetCode Daily Challenge** (`leetcode-daily.yml`): Runs daily at `00:00 UTC` (also supports manual `workflow_dispatch`) and commits new posts to `master`.
+- **Generate or Regenerate Posts** (`generate-post-by-date.yml`): Manual trigger accepting `date`, optional `end_date`, and `only_missing` (boolean) to backfill or regenerate posts.
+- **CI** (`ci.yml`): Runs `pytest` and `bundle exec jekyll build --strict_front_matter` on code, template, or config changes.
 
-# Generate post for today
-export GEMINI_API_KEY="your-key"
-python scripts/generate_posts.py 2025-11-23
+## Documentation & Agent Guide
 
-# Generate for date range
-python scripts/generate_posts.py 2025-11-01 2025-11-10
-```
-
-## Customization
-
-### Modify Posting Schedule
-
-Edit `.github/workflows/leetcode-daily.yml`:
-
-```yaml
-schedule:
-  - cron: '0 0 * * *'  # Change this cron expression
-```
-
-Current: 00:00 UTC (midnight UTC)
-
-### Customize Theme
-
-The site uses the Minima theme with heavy customizations:
-
-- Override styles in `_sass/` directory
-- Modify layouts in `_layouts/`
-- Update `_config.yml` for site settings
-
-## Troubleshooting
-
-### Posts Not Appearing
-
-1. Check GitHub Actions logs for errors
-2. Ensure workflow has write permissions
-3. Verify `_posts/_daily/` directory has new files
-
-### Build Failures
-
-1. Check Jekyll build logs in Actions
-2. Validate markdown frontmatter format
-3. Ensure all required gems are in Gemfile
-
-### AI Solutions Missing
-
-1. Verify API keys are added to GitHub Secrets
-2. Check API key name: `GEMINI_API_KEY`
-3. Check API rate limits (free tier has limits)
-
-### Cache Issues
-
-If you're having trouble with problem fetching:
-
-```bash
-# Delete cache to force refresh
-rm data/daily_challenges.json
-```
-
-## Advanced Usage
-
-### Batch Generation
-
-Generate posts for multiple dates:
-
-```bash
-# Generate all posts for November 2025
-python scripts/generate_posts.py 2025-11-01 2025-11-30
-```
-
-**Note:** This will make many API calls. Use delays between requests to avoid rate limiting.
-
-### Caching System
-
-The system caches daily challenge mappings in `data/daily_challenges.json`.
-
-This cache allows fast regeneration without repeated API calls. The cache is automatically updated when generating posts for missing dates.
-
-## Contributing
-
-Issues and pull requests are welcome!
-
-### Development Workflow
-
-This project uses Git Flow branching strategy:
-
-- **`master`**: Production, deployed to GitHub Pages
-- **`develop`**: Main development branch
-- **`develop-feature-{name}-{id}`**: Individual feature branches
-
-See `BRANCHING_STRATEGY.md` for details.
+For architecture rules, model/quota policies, prompt engineering guidelines, and Liquid/indentation safeguards, see **[AGENTS.md](AGENTS.md)**.
 
 ## License
 
-MIT License - Feel free to use this for your own LeetCode blog!
-
-## Acknowledgments
-
-- LeetCode for providing the daily challenge problems
-- Google for Gemini API
-- Gemini API for solution generation
-- Jekyll and Minima theme
-
----
-
-For detailed developer and AI agent documentation, see **[AGENT.md](AGENT.md)** and **[CLAUDE.md](CLAUDE.md)**.
+MIT License

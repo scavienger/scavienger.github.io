@@ -1,6 +1,8 @@
-<!-- Google AdSense Verification Code -->
-<!-- Replace this comment with your AdSense code snippet after adding your site to AdSense -->
+<!-- Favicon -->
+<link rel="icon" type="image/svg+xml" href="{{ '/assets/favicon.svg' | relative_url }}">
+<link rel="icon" href="{{ '/favicon.ico' | relative_url }}" sizes="any">
 
+<!-- Google AdSense Verification Code -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8436780038796727"
      crossorigin="anonymous"></script>
 
@@ -9,17 +11,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 
-<!-- Dark Mode Script (loaded early to prevent flash) -->
+<!-- Dark Mode Script (loaded synchronously in <head> to prevent theme flash) -->
 <script src="{{ '/assets/js/dark-mode.js' | relative_url }}"></script>
 
-<!-- Code Tabs Script -->
-<script src="{{ '/assets/js/code-tabs.js' | relative_url }}"></script>
-
-<!-- Code Copy Button Script -->
-<script src="{{ '/assets/js/code-copy.js' | relative_url }}"></script>
-
-<!-- Bookmarks & Solved Checklist Script -->
-<script src="{{ '/assets/js/bookmarks.js' | relative_url }}"></script>
-
-<!-- Global Quick Search Palette Script -->
-<script src="{{ '/assets/js/search-palette.js' | relative_url }}"></script>
+<!-- Deferred UI Enhancement Scripts -->
+<script defer src="{{ '/assets/js/code-tabs.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/js/code-copy.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/js/bookmarks.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/js/search-palette.js' | relative_url }}"></script>

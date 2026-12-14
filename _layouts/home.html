@@ -140,8 +140,6 @@ layout: default
               </div>
 
               <div class="row-meta-right">
-                <button type="button" class="row-action-btn" data-solved-btn data-url="{{ post.url | relative_url }}" aria-pressed="false" title="Mark as solved">✓</button>
-                <button type="button" class="row-action-btn" data-bookmark-btn data-url="{{ post.url | relative_url }}" aria-pressed="false" title="Bookmark problem"><span class="btn-icon">☆</span></button>
                 {%- if post.difficulty -%}
                   <span class="difficulty difficulty-{{ diff_lower }}">
                     {{ post.difficulty }}
@@ -150,6 +148,10 @@ layout: default
                 <span class="row-arrow" aria-hidden="true">→</span>
               </div>
             </a>
+            <div class="row-actions">
+              <button type="button" class="row-action-btn" data-solved-btn data-url="{{ post.url | relative_url }}" aria-pressed="false" title="Mark as solved" aria-label="Mark {{ post.title | escape }} as solved">✓</button>
+              <button type="button" class="row-action-btn" data-bookmark-btn data-url="{{ post.url | relative_url }}" aria-pressed="false" title="Bookmark problem" aria-label="Bookmark {{ post.title | escape }}"><span class="btn-icon">☆</span></button>
+            </div>
           </li>
         {%- endfor -%}
       </ul>
@@ -322,9 +324,17 @@ layout: default
 
   document.addEventListener('leetcode:bookmarks-changed', applyFilters);
 
-  if (yearSelect && monthSelect) {
-    populateMonthOptions(yearSelect.value, monthSelect.value);
+  function initHomeFilters() {
+    if (yearSelect && monthSelect) {
+      populateMonthOptions(yearSelect.value, monthSelect.value);
+    }
+    applyFilters();
   }
-  applyFilters();
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHomeFilters);
+  } else {
+    initHomeFilters();
+  }
 })();
 </script>

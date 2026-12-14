@@ -175,5 +175,39 @@ class TestPostGenerator(unittest.TestCase):
         self.assertIn('{% raw %}{{{% endraw %}a,b}}', content)
         self.assertIn('{% raw %}{{{% endraw %}expr}}', content)
 
+    def test_code_tabs_escape_literal_endraw_and_ignore_non_string(self):
+        """Test Case 6: Verify literal {% endraw %} in code is safely split and None code values are ignored."""
+        data = {
+            "title": "Endraw Safety",
+            "date": "2026-10-01",
+            "difficulty": "Easy",
+            "content": "Safe test",
+            "link": "https://leetcode.com/problems/endraw-safety/",
+            "question_id": "9999",
+            "ai_solutions": [
+                {
+                    "model": "gpt-6-luna",
+                    "generated_at": "2026-10-01 00:00:00 UTC",
+                    "approach": "Return marker.",
+                    "solutions": {
+                        "cpp": None,
+                        "python": 's = "{% endraw %}"',
+                    },
+                    "time_complexity": "O(1)",
+                    "space_complexity": "O(1)",
+                }
+            ],
+        }
+
+        filepath = self.generator.generate_post(data)
+        self.assertTrue(filepath)
+
+        with open(filepath, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        self.assertIn('{% endraw %}{{ "{% endraw %}" }}{% raw %}', content)
+        self.assertNotIn('id="lang-cpp"', content)
+        self.assertIn('id="lang-python" checked', content)
+
 if __name__ == '__main__':
     unittest.main()

@@ -98,6 +98,21 @@ class PostGenerator:
             return text
         return re.sub(r'(\{\{|\{%)', r'{% raw %}\1{% endraw %}', text)
 
+    def _escape_raw_code(self, code):
+        """Prevent literal '{% endraw %}' inside code blocks from closing the surrounding {% raw %} tag."""
+        if not code or not isinstance(code, str):
+            return ""
+        return re.sub(
+            r'\{%\s*endraw\s*%\}',
+            lambda m: '{% endraw %}{{ "' + m.group(0) + '" }}{% raw %}',
+            code,
+        )
+
+    @staticmethod
+    def _get_model_emoji(model_name):
+        """Return display emoji for an AI model name."""
+        return '✨' if 'gemini' in str(model_name or '').lower() else '🤖'
+
     def _generate_code_tabs(self, solutions, suffix=''):
         """Generate Pure CSS tabs for multi-language code
 
@@ -129,36 +144,37 @@ class PostGenerator:
             ('elixir', 'Elixir', 'elixir')
         ]
 
+        valid_langs = [
+            (lang_key, lang_name, fence)
+            for lang_key, lang_name, fence in languages
+            if isinstance(solutions.get(lang_key), str)
+        ]
+
         # Start the tabs container
         tabs_html = ['<div class="code-tabs" markdown="0">\n']
 
         # Create radio inputs (hidden) with unique names and IDs
         radio_name = f"code-lang{suffix}"
-        first_checked = False
-        for i, (lang_key, _, _) in enumerate(languages):
-            if lang_key in solutions:
-                checked = ' checked' if not first_checked else ''
-                first_checked = True
-                tabs_html.append(f'  <input type="radio" name="{radio_name}" id="lang-{lang_key}{suffix}"{checked}>\n')
+        for i, (lang_key, _, _) in enumerate(valid_langs):
+            checked = ' checked' if i == 0 else ''
+            tabs_html.append(f'  <input type="radio" name="{radio_name}" id="lang-{lang_key}{suffix}"{checked}>\n')
 
         # Create tab labels
         tabs_html.append('  <div class="tab-labels">\n')
-        for lang_key, lang_name, _ in languages:
-            if lang_key in solutions:
-                tabs_html.append(f'    <label for="lang-{lang_key}{suffix}">{lang_name}</label>\n')
+        for lang_key, lang_name, _ in valid_langs:
+            tabs_html.append(f'    <label for="lang-{lang_key}{suffix}">{lang_name}</label>\n')
         tabs_html.append('  </div>\n\n')
 
         # Create tab content panels
-        for lang_key, _, fence in languages:
-            if lang_key in solutions:
-                code = solutions[lang_key].strip()
-                tabs_html.append(f'  <div class="tab-panel" data-lang="{lang_key}">\n\n')
-                tabs_html.append('{%% highlight %s %%}\n' % fence)
-                tabs_html.append('{% raw %}\n')
-                tabs_html.append(code + '\n')
-                tabs_html.append('{% endraw %}\n')
-                tabs_html.append('{% endhighlight %}\n\n')
-                tabs_html.append('  </div>\n\n')
+        for lang_key, _, fence in valid_langs:
+            code = self._escape_raw_code(solutions[lang_key].strip())
+            tabs_html.append(f'  <div class="tab-panel" data-lang="{lang_key}">\n\n')
+            tabs_html.append('{%% highlight %s %%}\n' % fence)
+            tabs_html.append('{% raw %}\n')
+            tabs_html.append(code + '\n')
+            tabs_html.append('{% endraw %}\n')
+            tabs_html.append('{% endhighlight %}\n\n')
+            tabs_html.append('  </div>\n\n')
 
         tabs_html.append('</div>\n')
 
@@ -168,7 +184,7 @@ class PostGenerator:
         """Generate the markdown content"""
         title = question_data['title']
         difficulty = question_data['difficulty']
-        # Content is now in markdown format from fetch_leetcode.py
+        # Content is HTML returned from the LeetCode GraphQL API
         content = question_data.get('content', '')
         images = question_data.get('images', [])
         topics = question_data.get('topics', [])
@@ -250,14 +266,7 @@ class PostGenerator:
                 # Support both 'generated_at' (from solve_with_ai.py) and 'timestamp' (legacy)
                 timestamp = solution.get('generated_at') or solution.get('timestamp') or datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
-                # Model emoji mapping
-                model_emojis = {
-                    'gemini-3.8-flash': '✨',
-                    'gemini-3-pro-preview': '✨',
-                    'gemini-3-flash-preview': '✨',
-                    'gemini-2.5-flash': '✨',
-                }
-                emoji = model_emojis.get(model_name, '🤖')
+                emoji = self._get_model_emoji(model_name)
 
                 # Create collapsible section with proper structure
                 is_first = idx == 0
@@ -281,7 +290,7 @@ class PostGenerator:
                     body_parts.append(self._generate_code_tabs(solutions_code, suffix=f"-{model_name.replace('.', '-')}"))
                 else:
                     # Fallback
-                    code = solution.get('code', '# No code provided')
+                    code = self._escape_raw_code(solution.get('code', '# No code provided'))
                     body_parts.append("{% raw %}")
                     body_parts.append("```python")
                     body_parts.append(code)
@@ -311,14 +320,7 @@ class PostGenerator:
                     'GEMINI': 'gemini-3.8-flash'
                 }.get(provider, 'AI')
 
-            # Model emoji mapping
-            model_emojis = {
-                'gemini-3.8-flash': '✨',
-                'gemini-3-pro-preview': '✨',
-                'gemini-3-flash-preview': '✨',
-                'gemini-2.5-flash': '✨'
-            }
-            emoji = model_emojis.get(model_name, '🤖')
+            emoji = self._get_model_emoji(model_name)
 
             body_parts.append(f"## {emoji} AI-Generated Solution ({model_name})\n")
 
@@ -334,7 +336,7 @@ class PostGenerator:
                 body_parts.append(self._generate_code_tabs(solutions))
             else:
                 # Fallback for old format (single Python code)
-                code = ai_solution.get('code', '# No code provided')
+                code = self._escape_raw_code(ai_solution.get('code', '# No code provided'))
                 body_parts.append("{% raw %}")
                 body_parts.append("```python")
                 body_parts.append(code)
@@ -355,7 +357,7 @@ class PostGenerator:
             body_parts.append("{% raw %}")
             body_parts.append("```python")
             if code_template:
-                body_parts.append(code_template)
+                body_parts.append(self._escape_raw_code(code_template))
             else:
                 body_parts.append("# Solution code here")
             body_parts.append("```")
