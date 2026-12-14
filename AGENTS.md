@@ -26,7 +26,10 @@
      - **배치 간 대기 시간**: Hard 문제(5회 호출) 등이 5 RPM 제한에 걸리지 않도록 기본 `BATCH_DELAY_SECONDS=15`(15초)를 유지하며, 실패 배치(빈 candidate 등) 이후에도 반드시 대기 시간을 지킵니다.
    - **누락분 Follow-up (로컬 실행, `--provider agy` 기본 권장)**:
      - 개인 학습·이력 관리 목적의 블로그이므로, 로컬에서 밀린 날짜들을 Follow-up할 때는 Gemini 무료 API 일일 쿼터(20 RPD)를 소모하지 않도록 **Antigravity CLI(`agy --print`, `--provider agy`)**를 사용합니다. (기존 OpenAI Codex CLI `--provider codex`도 코드에 선택 옵션으로 유지되어 있으나, Codex 구독 만료로 현재는 `agy`를 기본 로컬 Follow-up 프로바이더로 사용합니다.)
-     - **기본 `agy` 모델**: `gemini-4-carbon-low` (가볍고 빠른 경량 모델; 쿼터 상황에 따라 `--model claude-sonnet-5-5-low` 또는 `--model gemini-4-neon-low`, `AGY_MODEL`/`AGY_EFFORT` 환경변수로 오버라이드 가능).
+     - **기본 `agy` 모델 (난이도별 자동 선택)**:
+       - **Easy / Medium**: `gemini-4-hydrogen-low` (`AGY_MODEL`)
+       - **Hard**: `gemini-4-hydrogen-medium` (`AGY_HARD_MODEL`)
+       - `--model` 또는 `AGY_MODEL` 환경변수로 명시적으로 지정한 경우 난이도 구분 없이 해당 모델을 우선 사용합니다 (예: `--model claude-sonnet-5-5-low`, `AGY_EFFORT`).
      - `agy` 호출 시 프로젝트 루트 규칙 파일 로딩·슬래시 명령 확장·임의 툴 실행을 방지하기 위해 `cwd="/tmp"`, `--disable-slash-commands`, `--sandbox`, `--output-format json`, `--print=...` 옵션으로 실행합니다.
      - 일부 언어만 실패한 포스트(Partial failure)는 우선 패스하고, **포스트 파일 자체가 누락된 날짜 및 AI 솔루션이 아예 없는 날짜(`TODO: Add solution approach here.`)**를 먼저 작업합니다.
      - **전체 재생성 vs `--only-missing` 구분**:
@@ -175,7 +178,7 @@ bundle exec jekyll serve
 # 아예 빠진 날짜(파일 누락 또는 AI 솔루션 전체 누락) 목록 조회 (최신순, UTC 기준)
 ./venv/bin/python scripts/generate_posts.py --list-missing
 
-# [권장] 로컬 Follow-up: Antigravity CLI(agy, 기본 gemini-4-carbon-low)로 생성 (Gemini 무료 API 쿼터 미소모)
+# [권장] 로컬 Follow-up: Antigravity CLI(agy, Easy/Medium: gemini-4-hydrogen-low, Hard: gemini-4-hydrogen-medium)로 생성 (Gemini 무료 API 쿼터 미소모)
 ./venv/bin/python scripts/generate_posts.py --provider agy 2026-12-02
 
 # 쿼터 상황에 따라 다른 agy 모델 지정 가능 (예: claude-sonnet-5-5-low)

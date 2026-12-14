@@ -43,7 +43,8 @@ class AISolutionGenerator:
 
     MODEL_NAME = "gemini-3.8-flash"
     FALLBACK_MODEL = "gemini-3-flash-preview"
-    AGY_MODEL = "gemini-4-carbon-low"
+    AGY_MODEL = "gemini-4-hydrogen-low"
+    AGY_HARD_MODEL = "gemini-4-hydrogen-medium"
     CODEX_MODEL = "gpt-6-luna"
     CODEX_REASONING_EFFORT = "low"
     API_VERSION = "v1beta"
@@ -101,14 +102,20 @@ class AISolutionGenerator:
         self.provider = (provider or os.getenv("AI_PROVIDER", "gemini")).strip().lower()
         self.codex_reasoning_effort = os.getenv("CODEX_REASONING_EFFORT", self.CODEX_REASONING_EFFORT)
         self.agy_effort = os.getenv("AGY_EFFORT", "").strip()
+        self._explicit_model = bool(
+            model_name
+            or (self.provider == "agy" and os.getenv("AGY_MODEL"))
+            or (self.provider == "codex" and os.getenv("CODEX_MODEL"))
+            or (self.provider == "gemini" and os.getenv("GEMINI_MODEL"))
+        )
 
         if self.provider == "agy":
-            self.model_name = model_name or os.getenv("AGY_MODEL", self.AGY_MODEL)
+            self.model_name = model_name or os.getenv("AGY_MODEL") or self.AGY_MODEL
         elif self.provider == "codex":
-            self.model_name = model_name or os.getenv("CODEX_MODEL", self.CODEX_MODEL)
+            self.model_name = model_name or os.getenv("CODEX_MODEL") or self.CODEX_MODEL
         else:
             self._load_dotenv_if_present()
-            self.model_name = model_name or os.getenv("GEMINI_MODEL", self.MODEL_NAME)
+            self.model_name = model_name or os.getenv("GEMINI_MODEL") or self.MODEL_NAME
         self.active_model = self.model_name
 
         # Initialize Gemini client only when using Gemini provider
@@ -1097,12 +1104,25 @@ class AISolutionGenerator:
         final_solution["elapsed_time"] = total_elapsed_time
         return final_solution
 
+    def _resolve_agy_model_for_problem(self, problem_data: Dict) -> str:
+        """Select AGY model by difficulty unless explicitly overridden via --model or AGY_MODEL."""
+        if self._explicit_model:
+            return self.model_name
+        difficulty = str(problem_data.get("difficulty", "")).strip().upper()
+        if difficulty == "HARD":
+            return os.getenv("AGY_HARD_MODEL") or self.AGY_HARD_MODEL
+        return self.AGY_MODEL
+
     def solve_with_agy(self, problem_data: Dict) -> Optional[Dict]:
         """Generate solution using Antigravity CLI (`agy --print`)."""
         agy_bin = self._find_agy_binary()
         if not agy_bin:
             print("Antigravity CLI (`agy`) binary not found. Install agy or set AGY_BIN.", file=sys.stderr)
             return None
+
+        selected_model = self._resolve_agy_model_for_problem(problem_data)
+        self.model_name = selected_model
+        self.active_model = selected_model
 
         def _exec_agy_batch(prompt: str, batch_num: int):
             return self._generate_with_agy(prompt, batch_num), None
@@ -1187,9 +1207,13 @@ class AISolutionGenerator:
 
     def generate_solution(self, problem_data: Dict) -> Optional[Dict]:
         """Generate solution using the configured provider ('gemini', 'agy', or 'codex')."""
-        print(f"Generating solution with {self.model_name} (provider={self.provider})...", file=sys.stderr)
         if self.provider == "agy":
+            selected = self._resolve_agy_model_for_problem(problem_data)
+            self.model_name = selected
+            self.active_model = selected
+            print(f"Generating solution with {self.model_name} (provider={self.provider})...", file=sys.stderr)
             return self.solve_with_agy(problem_data)
+        print(f"Generating solution with {self.model_name} (provider={self.provider})...", file=sys.stderr)
         if self.provider == "codex":
             return self.solve_with_codex(problem_data)
         return self.solve_with_gemini(problem_data)

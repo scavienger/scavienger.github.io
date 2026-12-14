@@ -453,7 +453,7 @@ def main():
     parser.add_argument(
         "--model",
         default=None,
-        help="Override model name (e.g. 'gemini-4-carbon-low' or 'claude-sonnet-5-5-low' for agy; 'gemini-3.8-flash' for gemini).",
+        help="Override model name (e.g. 'gemini-4-hydrogen-low' or 'claude-sonnet-5-5-low' for agy; 'gemini-3.8-flash' for gemini).",
     )
     parser.add_argument(
         "--only-missing",
@@ -487,7 +487,11 @@ def main():
         return 1
 
     if args.provider == "agy":
-        active_model = args.model or os.getenv("AGY_MODEL", AISolutionGenerator.AGY_MODEL)
+        if args.model or os.getenv("AGY_MODEL"):
+            active_model = args.model or os.getenv("AGY_MODEL")
+        else:
+            hard_model = os.getenv("AGY_HARD_MODEL") or AISolutionGenerator.AGY_HARD_MODEL
+            active_model = f"{AISolutionGenerator.AGY_MODEL} (Hard: {hard_model})"
     elif args.provider == "codex":
         active_model = args.model or os.getenv("CODEX_MODEL", AISolutionGenerator.CODEX_MODEL)
     else:

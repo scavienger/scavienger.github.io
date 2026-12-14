@@ -8,7 +8,7 @@ Automated Jekyll blog hosted on GitHub Pages (`https://scavienger.github.io`) th
 - **19 Programming Languages**: C++, Java, Python, Python3, C, C#, JavaScript, TypeScript, PHP, Swift, Kotlin, Dart, Go, Ruby, Scala, Rust, Racket, Erlang, and Elixir — rendered with Pure CSS tabs, saved language preference, and one-click code copy.
 - **Dual AI Provider Strategy**:
   - **GitHub Actions (Daily Automation)**: Google Gemini (`gemini-3.8-flash`, automatic fallback to `gemini-3-flash-preview` on `429`/`503`) via `google-genai` (`v1beta`).
-  - **Local Follow-up**: Antigravity CLI (`--provider agy`, default `gemini-4-carbon-low`, overridable via `--model`, e.g. `claude-sonnet-5-5-low`) to backfill missed dates without consuming the Gemini free-tier daily quota (`--provider codex` also remains optionally supported).
+  - **Local Follow-up**: Antigravity CLI (`--provider agy`, using `gemini-4-hydrogen-low` for Easy/Medium and `gemini-4-hydrogen-medium` for Hard, overridable via `--model`, e.g. `claude-sonnet-5-5-low`) to backfill missed dates without consuming the Gemini free-tier daily quota (`--provider codex` also remains optionally supported).
 - **Editorial UI & Discovery**:
   - Light/Dark mode with system preference detection and anti-flash loading
   - Home page with cascading Year/Month filters, difficulty pills, personal Solved/Bookmark filters, and live search

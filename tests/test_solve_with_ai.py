@@ -392,5 +392,38 @@ class TestAISolutionGenerator(unittest.TestCase):
             agy_gen._generate_with_agy("prompt", 1)
         self.assertIn("Quota limit reached", str(ctx.exception))
 
+    @patch.object(AISolutionGenerator, "_find_agy_binary", return_value="/Users/test/.local/bin/agy")
+    @patch("solve_with_ai.subprocess.run")
+    def test_agy_uses_low_for_easy_medium_and_medium_for_hard(self, mock_run, _mock_bin):
+        """AGY must route Easy/Medium to gemini-4-hydrogen-low and Hard to gemini-4-hydrogen-medium unless overridden."""
+        mock_proc = MagicMock()
+        mock_proc.returncode = 0
+        mock_proc.stderr = ""
+        mock_proc.stdout = json.dumps({
+            "status": "SUCCESS",
+            "response": json.dumps({"approach": "Ok", "solutions": {"python": "return 1"}}),
+        })
+        mock_run.return_value = mock_proc
+
+        # Easy / Medium -> gemini-4-hydrogen-low
+        gen_med = AISolutionGenerator(provider="agy")
+        gen_med.batch_delay = 0.0
+        gen_med.generate_solution({**self.sample_problem, "difficulty": "Medium"})
+        self.assertEqual(gen_med.model_name, "gemini-4-hydrogen-low")
+
+        # Hard -> gemini-4-hydrogen-medium
+        gen_hard = AISolutionGenerator(provider="agy")
+        gen_hard.batch_delay = 0.0
+        gen_hard.generate_solution({**self.sample_problem, "difficulty": "Hard"})
+        self.assertEqual(gen_hard.model_name, "gemini-4-hydrogen-medium")
+        hard_cmd = mock_run.call_args_list[-1].args[0]
+        self.assertEqual(hard_cmd[hard_cmd.index("--model") + 1], "gemini-4-hydrogen-medium")
+
+        # Explicit model override must win even on Hard
+        gen_override = AISolutionGenerator(provider="agy", model_name="claude-sonnet-5-5-low")
+        gen_override.batch_delay = 0.0
+        gen_override.generate_solution({**self.sample_problem, "difficulty": "Hard"})
+        self.assertEqual(gen_override.model_name, "claude-sonnet-5-5-low")
+
 if __name__ == '__main__':
     unittest.main()
