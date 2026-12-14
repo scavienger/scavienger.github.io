@@ -9,404 +9,252 @@ leetcode_url: https://leetcode.com/problems/count-fertile-pyramids-in-a-land/
 ai_solutions:
   - solutions:
       cpp: "class Solution {\npublic:\n    int countPyramids(vector<vector<int>>& grid)\
-        \ {\n        int m = grid.size();\n        int n = grid[0].size();\n       \
-        \ int ans = 0;\n        vector<int> dp(n, 0), next_dp(n, 0);\n\n        for\
-        \ (int j = 0; j < n; ++j) {\n            dp[j] = grid[m - 1][j];\n        }\n\
-        \        for (int i = m - 2; i >= 0; --i) {\n            next_dp[0] = grid[i][0];\n\
-        \            next_dp[n - 1] = grid[i][n - 1];\n            for (int j = 1; j\
-        \ < n - 1; ++j) {\n                if (grid[i][j] == 0) {\n                \
-        \    next_dp[j] = 0;\n                } else {\n                    next_dp[j]\
-        \ = 1 + min({dp[j - 1], dp[j], dp[j + 1]});\n                    ans += next_dp[j]\
-        \ - 1;\n                }\n            }\n            swap(dp, next_dp);\n \
-        \       }\n\n        for (int j = 0; j < n; ++j) {\n            dp[j] = grid[0][j];\n\
-        \        }\n        for (int i = 1; i < m; ++i) {\n            next_dp[0] =\
-        \ grid[i][0];\n            next_dp[n - 1] = grid[i][n - 1];\n            for\
-        \ (int j = 1; j < n - 1; ++j) {\n                if (grid[i][j] == 0) {\n  \
-        \                  next_dp[j] = 0;\n                } else {\n             \
-        \       next_dp[j] = 1 + min({dp[j - 1], dp[j], dp[j + 1]});\n             \
-        \       ans += next_dp[j] - 1;\n                }\n            }\n         \
-        \   swap(dp, next_dp);\n        }\n\n        return ans;\n    }\n};"
+        \ {\n        auto count = [](vector<vector<int>> g) {\n            int m = g.size(),\
+        \ n = g[0].size();\n            int total = 0;\n            for (int r = m -\
+        \ 2; r >= 0; --r) {\n                for (int c = 1; c < n - 1; ++c) {\n   \
+        \                 if (g[r][c] == 1) {\n                        g[r][c] = 1 +\
+        \ min({g[r + 1][c - 1], g[r + 1][c], g[r + 1][c + 1]});\n                  \
+        \      total += g[r][c] - 1;\n                    }\n                }\n   \
+        \         }\n            return total;\n        };\n\n        int ans = count(grid);\n\
+        \        reverse(grid.begin(), grid.end());\n        ans += count(grid);\n \
+        \       return ans;\n    }\n};"
       java: "class Solution {\n    public int countPyramids(int[][] grid) {\n      \
-        \  int m = grid.length;\n        int n = grid[0].length;\n        int ans =\
-        \ 0;\n        int[] dp = new int[n];\n        int[] nextDp = new int[n];\n\n\
-        \        for (int j = 0; j < n; j++) {\n            dp[j] = grid[m - 1][j];\n\
-        \        }\n        for (int i = m - 2; i >= 0; i--) {\n            nextDp[0]\
-        \ = grid[i][0];\n            nextDp[n - 1] = grid[i][n - 1];\n            for\
-        \ (int j = 1; j < n - 1; j++) {\n                if (grid[i][j] == 0) {\n  \
-        \                  nextDp[j] = 0;\n                } else {\n              \
-        \      nextDp[j] = 1 + Math.min(dp[j - 1], Math.min(dp[j], dp[j + 1]));\n  \
-        \                  ans += nextDp[j] - 1;\n                }\n            }\n\
-        \            int[] temp = dp;\n            dp = nextDp;\n            nextDp\
-        \ = temp;\n        }\n\n        for (int j = 0; j < n; j++) {\n            dp[j]\
-        \ = grid[0][j];\n        }\n        for (int i = 1; i < m; i++) {\n        \
-        \    nextDp[0] = grid[i][0];\n            nextDp[n - 1] = grid[i][n - 1];\n\
-        \            for (int j = 1; j < n - 1; j++) {\n                if (grid[i][j]\
-        \ == 0) {\n                    nextDp[j] = 0;\n                } else {\n  \
-        \                  nextDp[j] = 1 + Math.min(dp[j - 1], Math.min(dp[j], dp[j\
-        \ + 1]));\n                    ans += nextDp[j] - 1;\n                }\n  \
-        \          }\n            int[] temp = dp;\n            dp = nextDp;\n     \
-        \       nextDp = temp;\n        }\n\n        return ans;\n    }\n}"
+        \  int ans = count(grid);\n        int m = grid.length;\n        for (int i\
+        \ = 0; i < m / 2; ++i) {\n            int[] temp = grid[i];\n            grid[i]\
+        \ = grid[m - 1 - i];\n            grid[m - 1 - i] = temp;\n        }\n     \
+        \   ans += count(grid);\n        return ans;\n    }\n\n    private int count(int[][]\
+        \ grid) {\n        int m = grid.length;\n        int n = grid[0].length;\n \
+        \       int[][] dp = new int[m][n];\n        int total = 0;\n        for (int\
+        \ r = 0; r < m; ++r) {\n            for (int c = 0; c < n; ++c) {\n        \
+        \        dp[r][c] = grid[r][c];\n            }\n        }\n        for (int\
+        \ r = m - 2; r >= 0; --r) {\n            for (int c = 1; c < n - 1; ++c) {\n\
+        \                if (dp[r][c] == 1) {\n                    dp[r][c] = 1 + Math.min(dp[r\
+        \ + 1][c], Math.min(dp[r + 1][c - 1], dp[r + 1][c + 1]));\n                \
+        \    total += dp[r][c] - 1;\n                }\n            }\n        }\n \
+        \       return total;\n    }\n}"
       python: "class Solution(object):\n    def countPyramids(self, grid):\n       \
         \ \"\"\"\n        :type grid: List[List[int]]\n        :rtype: int\n       \
-        \ \"\"\"\n        m = len(grid)\n        n = len(grid[0])\n        if m < 2\
-        \ or n < 3:\n            return 0\n\n        ans = 0\n\n        dp = list(grid[m\
-        \ - 1])\n        for i in range(m - 2, -1, -1):\n            row = grid[i]\n\
-        \            next_dp = [0] * n\n            next_dp[0] = row[0]\n          \
-        \  next_dp[n - 1] = row[n - 1]\n            for j in range(1, n - 1):\n    \
-        \            if row[j]:\n                    h = dp[j - 1]\n               \
-        \     if dp[j] < h:\n                        h = dp[j]\n                   \
-        \ if dp[j + 1] < h:\n                        h = dp[j + 1]\n               \
-        \     next_dp[j] = h + 1\n                    ans += h\n            dp = next_dp\n\
-        \n        dp = list(grid[0])\n        for i in range(1, m):\n            row\
-        \ = grid[i]\n            next_dp = [0] * n\n            next_dp[0] = row[0]\n\
-        \            next_dp[n - 1] = row[n - 1]\n            for j in range(1, n -\
-        \ 1):\n                if row[j]:\n                    h = dp[j - 1]\n     \
-        \               if dp[j] < h:\n                        h = dp[j]\n         \
-        \           if dp[j + 1] < h:\n                        h = dp[j + 1]\n     \
-        \               next_dp[j] = h + 1\n                    ans += h\n         \
-        \   dp = next_dp\n\n        return ans"
+        \ \"\"\"\n        def count(g):\n            m, n = len(g), len(g[0])\n    \
+        \        dp = [row[:] for row in g]\n            total = 0\n            for\
+        \ r in range(m - 2, -1, -1):\n                for c in range(1, n - 1):\n  \
+        \                  if dp[r][c] == 1:\n                        dp[r][c] = 1 +\
+        \ min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1])\n                  \
+        \      total += dp[r][c] - 1\n            return total\n\n        return count(grid)\
+        \ + count(grid[::-1])"
       python3: "class Solution:\n    def countPyramids(self, grid: list[list[int]])\
-        \ -> int:\n        m = len(grid)\n        n = len(grid[0])\n        if m < 2\
-        \ or n < 3:\n            return 0\n\n        ans = 0\n\n        dp = grid[m\
-        \ - 1][:]\n        for i in range(m - 2, -1, -1):\n            row = grid[i]\n\
-        \            next_dp = [0] * n\n            next_dp[0] = row[0]\n          \
-        \  next_dp[n - 1] = row[n - 1]\n            for j in range(1, n - 1):\n    \
-        \            if row[j]:\n                    h = dp[j - 1]\n               \
-        \     if dp[j] < h:\n                        h = dp[j]\n                   \
-        \ if dp[j + 1] < h:\n                        h = dp[j + 1]\n               \
-        \     next_dp[j] = h + 1\n                    ans += h\n            dp = next_dp\n\
-        \n        dp = grid[0][:]\n        for i in range(1, m):\n            row =\
-        \ grid[i]\n            next_dp = [0] * n\n            next_dp[0] = row[0]\n\
-        \            next_dp[n - 1] = row[n - 1]\n            for j in range(1, n -\
-        \ 1):\n                if row[j]:\n                    h = dp[j - 1]\n     \
-        \               if dp[j] < h:\n                        h = dp[j]\n         \
-        \           if dp[j + 1] < h:\n                        h = dp[j + 1]\n     \
-        \               next_dp[j] = h + 1\n                    ans += h\n         \
-        \   dp = next_dp\n\n        return ans"
-      c: "#include <stdlib.h>\n#include <string.h>\n\nint countPyramids(int** grid,\
-        \ int gridSize, int* gridColSize) {\n    int m = gridSize;\n    int n = gridColSize[0];\n\
-        \    if (m < 2 || n < 3) {\n        return 0;\n    }\n\n    int ans = 0;\n \
-        \   int* dp = (int*)malloc(n * sizeof(int));\n    int* next_dp = (int*)malloc(n\
-        \ * sizeof(int));\n\n    memcpy(dp, grid[m - 1], n * sizeof(int));\n    for\
-        \ (int i = m - 2; i >= 0; i--) {\n        int* row = grid[i];\n        next_dp[0]\
-        \ = row[0];\n        next_dp[n - 1] = row[n - 1];\n        for (int j = 1; j\
-        \ < n - 1; j++) {\n            if (row[j]) {\n                int h = dp[j -\
-        \ 1];\n                if (dp[j] < h) {\n                    h = dp[j];\n  \
-        \              }\n                if (dp[j + 1] < h) {\n                   \
-        \ h = dp[j + 1];\n                }\n                next_dp[j] = h + 1;\n \
-        \               ans += h;\n            } else {\n                next_dp[j]\
-        \ = 0;\n            }\n        }\n        int* temp = dp;\n        dp = next_dp;\n\
-        \        next_dp = temp;\n    }\n\n    memcpy(dp, grid[0], n * sizeof(int));\n\
-        \    for (int i = 1; i < m; i++) {\n        int* row = grid[i];\n        next_dp[0]\
-        \ = row[0];\n        next_dp[n - 1] = row[n - 1];\n        for (int j = 1; j\
-        \ < n - 1; j++) {\n            if (row[j]) {\n                int h = dp[j -\
-        \ 1];\n                if (dp[j] < h) {\n                    h = dp[j];\n  \
-        \              }\n                if (dp[j + 1] < h) {\n                   \
-        \ h = dp[j + 1];\n                }\n                next_dp[j] = h + 1;\n \
-        \               ans += h;\n            } else {\n                next_dp[j]\
-        \ = 0;\n            }\n        }\n        int* temp = dp;\n        dp = next_dp;\n\
-        \        next_dp = temp;\n    }\n\n    free(dp);\n    free(next_dp);\n    return\
-        \ ans;\n}"
-      csharp: "using System;\n\npublic class Solution {\n    public int CountPyramids(int[][]\
-        \ grid) {\n        int m = grid.Length;\n        int n = grid[0].Length;\n \
-        \       if (m < 2 || n < 3) {\n            return 0;\n        }\n\n        int\
-        \ ans = 0;\n        int[] dp = new int[n];\n        int[] nextDp = new int[n];\n\
-        \n        Array.Copy(grid[m - 1], dp, n);\n        for (int i = m - 2; i >=\
-        \ 0; i--) {\n            int[] row = grid[i];\n            nextDp[0] = row[0];\n\
-        \            nextDp[n - 1] = row[n - 1];\n            for (int j = 1; j < n\
-        \ - 1; j++) {\n                if (row[j] == 1) {\n                    int h\
-        \ = dp[j - 1];\n                    if (dp[j] < h) {\n                     \
-        \   h = dp[j];\n                    }\n                    if (dp[j + 1] < h)\
-        \ {\n                        h = dp[j + 1];\n                    }\n       \
-        \             nextDp[j] = h + 1;\n                    ans += h;\n          \
-        \      } else {\n                    nextDp[j] = 0;\n                }\n   \
-        \         }\n            int[] temp = dp;\n            dp = nextDp;\n      \
-        \      nextDp = temp;\n        }\n\n        Array.Copy(grid[0], dp, n);\n  \
-        \      for (int i = 1; i < m; i++) {\n            int[] row = grid[i];\n   \
-        \         nextDp[0] = row[0];\n            nextDp[n - 1] = row[n - 1];\n   \
-        \         for (int j = 1; j < n - 1; j++) {\n                if (row[j] == 1)\
-        \ {\n                    int h = dp[j - 1];\n                    if (dp[j] <\
-        \ h) {\n                        h = dp[j];\n                    }\n        \
-        \            if (dp[j + 1] < h) {\n                        h = dp[j + 1];\n\
-        \                    }\n                    nextDp[j] = h + 1;\n           \
-        \         ans += h;\n                } else {\n                    nextDp[j]\
-        \ = 0;\n                }\n            }\n            int[] temp = dp;\n   \
-        \         dp = nextDp;\n            nextDp = temp;\n        }\n\n        return\
-        \ ans;\n    }\n}"
+        \ -> int:\n        def count(g: list[list[int]]) -> int:\n            m, n =\
+        \ len(g), len(g[0])\n            dp = [row[:] for row in g]\n            total\
+        \ = 0\n            for r in range(m - 2, -1, -1):\n                for c in\
+        \ range(1, n - 1):\n                    if dp[r][c] == 1:\n                \
+        \        dp[r][c] = 1 + min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1])\n\
+        \                        total += dp[r][c] - 1\n            return total\n\n\
+        \        return count(grid) + count(grid[::-1])"
+      c: "int countHelper(int** grid, int m, int n, int reverse) {\n    int* dp = (int*)malloc(m\
+        \ * n * sizeof(int));\n    for (int r = 0; r < m; ++r) {\n        int src_r\
+        \ = reverse ? (m - 1 - r) : r;\n        for (int c = 0; c < n; ++c) {\n    \
+        \        dp[r * n + c] = grid[src_r][c];\n        }\n    }\n    int total =\
+        \ 0;\n    for (int r = m - 2; r >= 0; --r) {\n        for (int c = 1; c < n\
+        \ - 1; ++c) {\n            if (dp[r * n + c] == 1) {\n                int left\
+        \ = dp[(r + 1) * n + (c - 1)];\n                int mid = dp[(r + 1) * n + c];\n\
+        \                int right = dp[(r + 1) * n + (c + 1)];\n                int\
+        \ min_val = left < mid ? left : mid;\n                if (right < min_val) min_val\
+        \ = right;\n                dp[r * n + c] = 1 + min_val;\n                total\
+        \ += dp[r * n + c] - 1;\n            }\n        }\n    }\n    free(dp);\n  \
+        \  return total;\n}\n\nint countPyramids(int** grid, int gridSize, int* gridColSize)\
+        \ {\n    int m = gridSize;\n    int n = gridColSize[0];\n    return countHelper(grid,\
+        \ m, n, 0) + countHelper(grid, m, n, 1);\n}"
+      csharp: "public class Solution {\n    private int Count(int[][] grid, bool reverse)\
+        \ {\n        int m = grid.Length;\n        int n = grid[0].Length;\n       \
+        \ int[][] dp = new int[m][];\n        for (int r = 0; r < m; ++r) {\n      \
+        \      dp[r] = new int[n];\n            int srcR = reverse ? (m - 1 - r) : r;\n\
+        \            for (int c = 0; c < n; ++c) {\n                dp[r][c] = grid[srcR][c];\n\
+        \            }\n        }\n        int total = 0;\n        for (int r = m -\
+        \ 2; r >= 0; --r) {\n            for (int c = 1; c < n - 1; ++c) {\n       \
+        \         if (dp[r][c] == 1) {\n                    dp[r][c] = 1 + Math.Min(dp[r\
+        \ + 1][c - 1], Math.Min(dp[r + 1][c], dp[r + 1][c + 1]));\n                \
+        \    total += dp[r][c] - 1;\n                }\n            }\n        }\n \
+        \       return total;\n    }\n\n    public int CountPyramids(int[][] grid) {\n\
+        \        return Count(grid, false) + Count(grid, true);\n    }\n}"
       javascript: "/**\n * @param {number[][]} grid\n * @return {number}\n */\nvar countPyramids\
-        \ = function(grid) {\n    const m = grid.length;\n    const n = grid[0].length;\n\
-        \    if (m < 2 || n < 3) {\n        return 0;\n    }\n\n    let ans = 0;\n \
-        \   let dp = new Int32Array(grid[m - 1]);\n    let nextDp = new Int32Array(n);\n\
-        \n    for (let i = m - 2; i >= 0; i--) {\n        const row = grid[i];\n   \
-        \     nextDp[0] = row[0];\n        nextDp[n - 1] = row[n - 1];\n        for\
-        \ (let j = 1; j < n - 1; j++) {\n            if (row[j] === 1) {\n         \
-        \       let h = dp[j - 1];\n                if (dp[j] < h) {\n             \
-        \       h = dp[j];\n                }\n                if (dp[j + 1] < h) {\n\
-        \                    h = dp[j + 1];\n                }\n                nextDp[j]\
-        \ = h + 1;\n                ans += h;\n            } else {\n              \
-        \  nextDp[j] = 0;\n            }\n        }\n        const temp = dp;\n    \
-        \    dp = nextDp;\n        nextDp = temp;\n    }\n\n    dp.set(grid[0]);\n \
-        \   for (let i = 1; i < m; i++) {\n        const row = grid[i];\n        nextDp[0]\
-        \ = row[0];\n        nextDp[n - 1] = row[n - 1];\n        for (let j = 1; j\
-        \ < n - 1; j++) {\n            if (row[j] === 1) {\n                let h =\
-        \ dp[j - 1];\n                if (dp[j] < h) {\n                    h = dp[j];\n\
-        \                }\n                if (dp[j + 1] < h) {\n                 \
-        \   h = dp[j + 1];\n                }\n                nextDp[j] = h + 1;\n\
-        \                ans += h;\n            } else {\n                nextDp[j]\
-        \ = 0;\n            }\n        }\n        const temp = dp;\n        dp = nextDp;\n\
-        \        nextDp = temp;\n    }\n\n    return ans;\n};"
-      typescript: "function countPyramids(grid: number[][]): number {\n    const m =\
-        \ grid.length;\n    const n = grid[0].length;\n    if (m < 2 || n < 3) {\n \
-        \       return 0;\n    }\n\n    let ans = 0;\n    let dp = new Int32Array(n);\n\
-        \    let nextDp = new Int32Array(n);\n\n    const lastRow = grid[m - 1];\n \
-        \   for (let j = 0; j < n; j++) {\n        dp[j] = lastRow[j];\n    }\n\n  \
-        \  for (let i = m - 2; i >= 0; i--) {\n        const row = grid[i];\n      \
-        \  nextDp[0] = row[0];\n        nextDp[n - 1] = row[n - 1];\n        for (let\
-        \ j = 1; j < n - 1; j++) {\n            if (row[j] === 1) {\n              \
-        \  let h = dp[j - 1];\n                if (dp[j] < h) h = dp[j];\n         \
-        \       if (dp[j + 1] < h) h = dp[j + 1];\n                nextDp[j] = h + 1;\n\
-        \                ans += h;\n            } else {\n                nextDp[j]\
-        \ = 0;\n            }\n        }\n        const tmp = dp;\n        dp = nextDp;\n\
-        \        nextDp = tmp;\n    }\n\n    const firstRow = grid[0];\n    for (let\
-        \ j = 0; j < n; j++) {\n        dp[j] = firstRow[j];\n    }\n\n    for (let\
-        \ i = 1; i < m; i++) {\n        const row = grid[i];\n        nextDp[0] = row[0];\n\
-        \        nextDp[n - 1] = row[n - 1];\n        for (let j = 1; j < n - 1; j++)\
-        \ {\n            if (row[j] === 1) {\n                let h = dp[j - 1];\n \
-        \               if (dp[j] < h) h = dp[j];\n                if (dp[j + 1] < h)\
-        \ h = dp[j + 1];\n                nextDp[j] = h + 1;\n                ans +=\
-        \ h;\n            } else {\n                nextDp[j] = 0;\n            }\n\
-        \        }\n        const tmp = dp;\n        dp = nextDp;\n        nextDp =\
-        \ tmp;\n    }\n\n    return ans;\n};"
+        \ = function(grid) {\n    const count = (g) => {\n        const m = g.length;\n\
+        \        const n = g[0].length;\n        const dp = g.map(row => [...row]);\n\
+        \        let total = 0;\n        for (let r = m - 2; r >= 0; --r) {\n      \
+        \      for (let c = 1; c < n - 1; ++c) {\n                if (dp[r][c] === 1)\
+        \ {\n                    dp[r][c] = 1 + Math.min(dp[r + 1][c - 1], dp[r + 1][c],\
+        \ dp[r + 1][c + 1]);\n                    total += dp[r][c] - 1;\n         \
+        \       }\n            }\n        }\n        return total;\n    };\n\n    return\
+        \ count(grid) + count(grid.slice().reverse());\n};"
+      typescript: "function countPyramids(grid: number[][]): number {\n    function\
+        \ solve(g: number[][]): number {\n        const m = g.length;\n        if (m\
+        \ < 2) return 0;\n        const n = g[0].length;\n        const dp: number[][]\
+        \ = g.map(row => [...row]);\n        let total = 0;\n        for (let r = m\
+        \ - 2; r >= 0; r--) {\n            for (let c = 1; c < n - 1; c++) {\n     \
+        \           if (dp[r][c] === 1) {\n                    dp[r][c] = 1 + Math.min(dp[r\
+        \ + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1]);\n                    total +=\
+        \ dp[r][c] - 1;\n                }\n            }\n        }\n        return\
+        \ total;\n    }\n\n    const reversedGrid = [...grid].reverse();\n    return\
+        \ solve(grid) + solve(reversedGrid);\n};"
       php: "class Solution {\n\n    /**\n     * @param Integer[][] $grid\n     * @return\
-        \ Integer\n     */\n    function countPyramids($grid) {\n        $m = count($grid);\n\
-        \        $n = count($grid[0]);\n        if ($m < 2 || $n < 3) {\n          \
-        \  return 0;\n        }\n\n        $ans = 0;\n        $dp = $grid[$m - 1];\n\
-        \        for ($i = $m - 2; $i >= 0; $i--) {\n            $row = $grid[$i];\n\
-        \            $nextDp = array_fill(0, $n, 0);\n            $nextDp[0] = $row[0];\n\
-        \            $nextDp[$n - 1] = $row[$n - 1];\n            for ($j = 1; $j <\
-        \ $n - 1; $j++) {\n                if ($row[$j] === 1) {\n                 \
-        \   $h = $dp[$j - 1];\n                    if ($dp[$j] < $h) {\n           \
-        \             $h = $dp[$j];\n                    }\n                    if ($dp[$j\
-        \ + 1] < $h) {\n                        $h = $dp[$j + 1];\n                \
-        \    }\n                    $nextDp[$j] = $h + 1;\n                    $ans\
-        \ += $h;\n                }\n            }\n            $dp = $nextDp;\n   \
-        \     }\n\n        $dp = $grid[0];\n        for ($i = 1; $i < $m; $i++) {\n\
-        \            $row = $grid[$i];\n            $nextDp = array_fill(0, $n, 0);\n\
-        \            $nextDp[0] = $row[0];\n            $nextDp[$n - 1] = $row[$n -\
-        \ 1];\n            for ($j = 1; $j < $n - 1; $j++) {\n                if ($row[$j]\
-        \ === 1) {\n                    $h = $dp[$j - 1];\n                    if ($dp[$j]\
-        \ < $h) {\n                        $h = $dp[$j];\n                    }\n  \
-        \                  if ($dp[$j + 1] < $h) {\n                        $h = $dp[$j\
-        \ + 1];\n                    }\n                    $nextDp[$j] = $h + 1;\n\
-        \                    $ans += $h;\n                }\n            }\n       \
-        \     $dp = $nextDp;\n        }\n\n        return $ans;\n    }\n}"
+        \ Integer\n     */\n    function countPyramids($grid) {\n        return $this->solve($grid)\
+        \ + $this->solve(array_reverse($grid));\n    }\n\n    private function solve($g)\
+        \ {\n        $m = count($g);\n        if ($m < 2) return 0;\n        $n = count($g[0]);\n\
+        \        $dp = $g;\n        $total = 0;\n        for ($r = $m - 2; $r >= 0;\
+        \ $r--) {\n            for ($c = 1; $c < $n - 1; $c++) {\n                if\
+        \ ($dp[$r][$c] == 1) {\n                    $dp[$r][$c] = 1 + min($dp[$r + 1][$c\
+        \ - 1], $dp[$r + 1][$c], $dp[$r + 1][$c + 1]);\n                    $total +=\
+        \ $dp[$r][$c] - 1;\n                }\n            }\n        }\n        return\
+        \ $total;\n    }\n}"
       swift: "class Solution {\n    func countPyramids(_ grid: [[Int]]) -> Int {\n \
-        \       let m = grid.count\n        let n = grid[0].count\n        if m < 2\
-        \ || n < 3 {\n            return 0\n        }\n\n        var ans = 0\n     \
-        \   var dp = grid[m - 1]\n        var nextDp = [Int](repeating: 0, count: n)\n\
-        \n        for i in stride(from: m - 2, through: 0, by: -1) {\n            let\
-        \ row = grid[i]\n            nextDp[0] = row[0]\n            nextDp[n - 1] =\
-        \ row[n - 1]\n            for j in 1..<(n - 1) {\n                if row[j]\
-        \ == 1 {\n                    var h = dp[j - 1]\n                    if dp[j]\
-        \ < h { h = dp[j] }\n                    if dp[j + 1] < h { h = dp[j + 1] }\n\
-        \                    nextDp[j] = h + 1\n                    ans += h\n     \
-        \           } else {\n                    nextDp[j] = 0\n                }\n\
-        \            }\n            swap(&dp, &nextDp)\n        }\n\n        dp = grid[0]\n\
-        \        for i in 1..<m {\n            let row = grid[i]\n            nextDp[0]\
-        \ = row[0]\n            nextDp[n - 1] = row[n - 1]\n            for j in 1..<(n\
-        \ - 1) {\n                if row[j] == 1 {\n                    var h = dp[j\
-        \ - 1]\n                    if dp[j] < h { h = dp[j] }\n                   \
-        \ if dp[j + 1] < h { h = dp[j + 1] }\n                    nextDp[j] = h + 1\n\
-        \                    ans += h\n                } else {\n                  \
-        \  nextDp[j] = 0\n                }\n            }\n            swap(&dp, &nextDp)\n\
-        \        }\n\n        return ans\n    }\n}"
+        \       func solve(_ g: [[Int]]) -> Int {\n            let m = g.count\n   \
+        \         if m < 2 { return 0 }\n            let n = g[0].count\n          \
+        \  var dp = g\n            var total = 0\n            for r in (0...(m - 2)).reversed()\
+        \ {\n                for c in 1..<(n - 1) {\n                    if dp[r][c]\
+        \ == 1 {\n                        let mn = min(dp[r + 1][c - 1], min(dp[r +\
+        \ 1][c], dp[r + 1][c + 1]))\n                        dp[r][c] = 1 + mn\n   \
+        \                     total += dp[r][c] - 1\n                    }\n       \
+        \         }\n            }\n            return total\n        }\n\n        let\
+        \ reversedGrid: [[Int]] = Array(grid.reversed())\n        return solve(grid)\
+        \ + solve(reversedGrid)\n    }\n}"
       kotlin: "class Solution {\n    fun countPyramids(grid: Array<IntArray>): Int {\n\
-        \        val m = grid.size\n        val n = grid[0].size\n        if (m < 2\
-        \ || n < 3) {\n            return 0\n        }\n\n        var ans = 0\n    \
-        \    var dp = grid[m - 1].clone()\n        var nextDp = IntArray(n)\n\n    \
-        \    for (i in m - 2 downTo 0) {\n            val row = grid[i]\n          \
-        \  nextDp[0] = row[0]\n            nextDp[n - 1] = row[n - 1]\n            for\
-        \ (j in 1 until n - 1) {\n                if (row[j] == 1) {\n             \
-        \       var h = dp[j - 1]\n                    if (dp[j] < h) h = dp[j]\n  \
-        \                  if (dp[j + 1] < h) h = dp[j + 1]\n                    nextDp[j]\
-        \ = h + 1\n                    ans += h\n                } else {\n        \
-        \            nextDp[j] = 0\n                }\n            }\n            val\
-        \ tmp = dp\n            dp = nextDp\n            nextDp = tmp\n        }\n\n\
-        \        System.arraycopy(grid[0], 0, dp, 0, n)\n        for (i in 1 until m)\
-        \ {\n            val row = grid[i]\n            nextDp[0] = row[0]\n       \
-        \     nextDp[n - 1] = row[n - 1]\n            for (j in 1 until n - 1) {\n \
-        \               if (row[j] == 1) {\n                    var h = dp[j - 1]\n\
-        \                    if (dp[j] < h) h = dp[j]\n                    if (dp[j\
-        \ + 1] < h) h = dp[j + 1]\n                    nextDp[j] = h + 1\n         \
-        \           ans += h\n                } else {\n                    nextDp[j]\
-        \ = 0\n                }\n            }\n            val tmp = dp\n        \
-        \    dp = nextDp\n            nextDp = tmp\n        }\n\n        return ans\n\
-        \    }\n}"
+        \        fun solve(g: Array<IntArray>): Int {\n            val m = g.size\n\
+        \            if (m < 2) return 0\n            val n = g[0].size\n          \
+        \  val dp = Array(m) { r -> g[r].copyOf() }\n            var total = 0\n   \
+        \         for (r in m - 2 downTo 0) {\n                for (c in 1 until n -\
+        \ 1) {\n                    if (dp[r][c] == 1) {\n                        val\
+        \ mn = minOf(dp[r + 1][c - 1], minOf(dp[r + 1][c], dp[r + 1][c + 1]))\n    \
+        \                    dp[r][c] = 1 + mn\n                        total += dp[r][c]\
+        \ - 1\n                    }\n                }\n            }\n           \
+        \ return total\n        }\n\n        val reversedGrid = grid.copyOf().apply\
+        \ { reverse() }\n        return solve(grid) + solve(reversedGrid)\n    }\n}"
       dart: "class Solution {\n  int countPyramids(List<List<int>> grid) {\n    int\
-        \ m = grid.length;\n    int n = grid[0].length;\n    if (m < 2 || n < 3) {\n\
-        \      return 0;\n    }\n\n    int ans = 0;\n    List<int> dp = List<int>.from(grid[m\
-        \ - 1]);\n    List<int> nextDp = List<int>.filled(n, 0);\n\n    for (int i =\
-        \ m - 2; i >= 0; i--) {\n      List<int> row = grid[i];\n      nextDp[0] = row[0];\n\
-        \      nextDp[n - 1] = row[n - 1];\n      for (int j = 1; j < n - 1; j++) {\n\
-        \        if (row[j] == 1) {\n          int h = dp[j - 1];\n          if (dp[j]\
-        \ < h) {\n            h = dp[j];\n          }\n          if (dp[j + 1] < h)\
-        \ {\n            h = dp[j + 1];\n          }\n          nextDp[j] = h + 1;\n\
-        \          ans += h;\n        } else {\n          nextDp[j] = 0;\n        }\n\
-        \      }\n      List<int> temp = dp;\n      dp = nextDp;\n      nextDp = temp;\n\
-        \    }\n\n    for (int j = 0; j < n; j++) {\n      dp[j] = grid[0][j];\n   \
-        \ }\n\n    for (int i = 1; i < m; i++) {\n      List<int> row = grid[i];\n \
-        \     nextDp[0] = row[0];\n      nextDp[n - 1] = row[n - 1];\n      for (int\
-        \ j = 1; j < n - 1; j++) {\n        if (row[j] == 1) {\n          int h = dp[j\
-        \ - 1];\n          if (dp[j] < h) {\n            h = dp[j];\n          }\n \
-        \         if (dp[j + 1] < h) {\n            h = dp[j + 1];\n          }\n  \
-        \        nextDp[j] = h + 1;\n          ans += h;\n        } else {\n       \
-        \   nextDp[j] = 0;\n        }\n      }\n      List<int> temp = dp;\n      dp\
-        \ = nextDp;\n      nextDp = temp;\n    }\n\n    return ans;\n  }\n}"
-      go: "func countPyramids(grid [][]int) int {\n\tm := len(grid)\n\tn := len(grid[0])\n\
-        \tif m < 2 || n < 3 {\n\t\treturn 0\n\t}\n\n\tans := 0\n\tdp := make([]int,\
-        \ n)\n\tnextDp := make([]int, n)\n\tcopy(dp, grid[m-1])\n\n\tfor i := m - 2;\
-        \ i >= 0; i-- {\n\t\trow := grid[i]\n\t\tnextDp[0] = row[0]\n\t\tnextDp[n-1]\
-        \ = row[n-1]\n\t\tfor j := 1; j < n-1; j++ {\n\t\t\tif row[j] == 1 {\n\t\t\t\
-        \th := dp[j-1]\n\t\t\t\tif dp[j] < h {\n\t\t\t\t\th = dp[j]\n\t\t\t\t}\n\t\t\
-        \t\tif dp[j+1] < h {\n\t\t\t\t\th = dp[j+1]\n\t\t\t\t}\n\t\t\t\tnextDp[j] =\
-        \ h + 1\n\t\t\t\tans += h\n\t\t\t} else {\n\t\t\t\tnextDp[j] = 0\n\t\t\t}\n\t\
-        \t}\n\t\tdp, nextDp = nextDp, dp\n\t}\n\n\tcopy(dp, grid[0])\n\tfor i := 1;\
-        \ i < m; i++ {\n\t\trow := grid[i]\n\t\tnextDp[0] = row[0]\n\t\tnextDp[n-1]\
-        \ = row[n-1]\n\t\tfor j := 1; j < n-1; j++ {\n\t\t\tif row[j] == 1 {\n\t\t\t\
-        \th := dp[j-1]\n\t\t\t\tif dp[j] < h {\n\t\t\t\t\th = dp[j]\n\t\t\t\t}\n\t\t\
-        \t\tif dp[j+1] < h {\n\t\t\t\t\th = dp[j+1]\n\t\t\t\t}\n\t\t\t\tnextDp[j] =\
-        \ h + 1\n\t\t\t\tans += h\n\t\t\t} else {\n\t\t\t\tnextDp[j] = 0\n\t\t\t}\n\t\
-        \t}\n\t\tdp, nextDp = nextDp, dp\n\t}\n\n\treturn ans\n}"
+        \ solve(List<List<int>> g) {\n      int m = g.length;\n      int n = g[0].length;\n\
+        \      List<List<int>> dp = List.generate(m, (i) => List<int>.from(g[i]));\n\
+        \      int total = 0;\n      for (int r = m - 2; r >= 0; r--) {\n        for\
+        \ (int c = 1; c < n - 1; c++) {\n          if (dp[r][c] == 1) {\n          \
+        \  int v1 = dp[r + 1][c - 1];\n            int v2 = dp[r + 1][c];\n        \
+        \    int v3 = dp[r + 1][c + 1];\n            int minVal = v1;\n            if\
+        \ (v2 < minVal) minVal = v2;\n            if (v3 < minVal) minVal = v3;\n  \
+        \          dp[r][c] = 1 + minVal;\n            total += dp[r][c] - 1;\n    \
+        \      }\n        }\n      }\n      return total;\n    }\n\n    return solve(grid)\
+        \ + solve(grid.reversed.toList());\n  }\n}"
+      go: "func countPyramids(grid [][]int) int {\n    solve := func(g [][]int) int\
+        \ {\n        m := len(g)\n        n := len(g[0])\n        dp := make([][]int,\
+        \ m)\n        for i := range g {\n            dp[i] = make([]int, n)\n     \
+        \       copy(dp[i], g[i])\n        }\n        total := 0\n        for r := m\
+        \ - 2; r >= 0; r-- {\n            for c := 1; c < n - 1; c++ {\n           \
+        \     if dp[r][c] == 1 {\n                    v1 := dp[r+1][c-1]\n         \
+        \           v2 := dp[r+1][c]\n                    v3 := dp[r+1][c+1]\n     \
+        \               minVal := v1\n                    if v2 < minVal { minVal =\
+        \ v2 }\n                    if v3 < minVal { minVal = v3 }\n               \
+        \     dp[r][c] = 1 + minVal\n                    total += dp[r][c] - 1\n   \
+        \             }\n            }\n        }\n        return total\n    }\n\n \
+        \   m := len(grid)\n    revGrid := make([][]int, m)\n    for i := 0; i < m;\
+        \ i++ {\n        revGrid[i] = grid[m-1-i]\n    }\n\n    return solve(grid) +\
+        \ solve(revGrid)\n}"
       ruby: "# @param {Integer[][]} grid\n# @return {Integer}\ndef count_pyramids(grid)\n\
-        \  m = grid.length\n  n = grid[0].length\n  return 0 if m < 2 || n < 3\n\n \
-        \ ans = 0\n  dp = grid[m - 1].dup\n  next_dp = Array.new(n, 0)\n  limit = n\
-        \ - 2\n\n  i = m - 2\n  while i >= 0\n    row = grid[i]\n    next_dp[0] = row[0]\n\
-        \    next_dp[n - 1] = row[n - 1]\n    j = 1\n    while j <= limit\n      if\
-        \ row[j] == 1\n        h = dp[j - 1]\n        b = dp[j]\n        c = dp[j +\
-        \ 1]\n        h = b if b < h\n        h = c if c < h\n        next_dp[j] = h\
-        \ + 1\n        ans += h\n      else\n        next_dp[j] = 0\n      end\n   \
-        \   j += 1\n    end\n    dp, next_dp = next_dp, dp\n    i -= 1\n  end\n\n  dp\
-        \ = grid[0].dup\n  i = 1\n  while i < m\n    row = grid[i]\n    next_dp[0] =\
-        \ row[0]\n    next_dp[n - 1] = row[n - 1]\n    j = 1\n    while j <= limit\n\
-        \      if row[j] == 1\n        h = dp[j - 1]\n        b = dp[j]\n        c =\
-        \ dp[j + 1]\n        h = b if b < h\n        h = c if c < h\n        next_dp[j]\
-        \ = h + 1\n        ans += h\n      else\n        next_dp[j] = 0\n      end\n\
-        \      j += 1\n    end\n    dp, next_dp = next_dp, dp\n    i += 1\n  end\n\n\
-        \  ans\nend"
+        \  count_func = lambda do |g|\n    m = g.length\n    n = g[0].length\n    dp\
+        \ = g.map(&:dup)\n    total = 0\n    (m - 2).downto(0) do |r|\n      (1...(n\
+        \ - 1)).each do |c|\n        if dp[r][c] == 1\n          v1 = dp[r + 1][c -\
+        \ 1]\n          v2 = dp[r + 1][c]\n          v3 = dp[r + 1][c + 1]\n       \
+        \   min_v = v1\n          min_v = v2 if v2 < min_v\n          min_v = v3 if\
+        \ v3 < min_v\n          dp[r][c] = 1 + min_v\n          total += dp[r][c] -\
+        \ 1\n        end\n      end\n    end\n    total\n  end\n  count_func.call(grid)\
+        \ + count_func.call(grid.reverse)\nend"
       scala: "object Solution {\n    def countPyramids(grid: Array[Array[Int]]): Int\
-        \ = {\n        val m = grid.length\n        val n = grid(0).length\n       \
-        \ if (m < 2 || n < 3) {\n            return 0\n        }\n\n        var ans\
-        \ = 0\n        var dp = grid(m - 1).clone()\n        var nextDp = new Array[Int](n)\n\
-        \n        var i = m - 2\n        while (i >= 0) {\n            val row = grid(i)\n\
-        \            nextDp(0) = row(0)\n            nextDp(n - 1) = row(n - 1)\n  \
-        \          var j = 1\n            while (j < n - 1) {\n                if (row(j)\
-        \ == 1) {\n                    var h = dp(j - 1)\n                    if (dp(j)\
-        \ < h) h = dp(j)\n                    if (dp(j + 1) < h) h = dp(j + 1)\n   \
-        \                 nextDp(j) = h + 1\n                    ans += h\n        \
-        \        } else {\n                    nextDp(j) = 0\n                }\n  \
-        \              j += 1\n            }\n            val temp = dp\n          \
-        \  dp = nextDp\n            nextDp = temp\n            i -= 1\n        }\n\n\
-        \        System.arraycopy(grid(0), 0, dp, 0, n)\n        i = 1\n        while\
-        \ (i < m) {\n            val row = grid(i)\n            nextDp(0) = row(0)\n\
-        \            nextDp(n - 1) = row(n - 1)\n            var j = 1\n           \
-        \ while (j < n - 1) {\n                if (row(j) == 1) {\n                \
-        \    var h = dp(j - 1)\n                    if (dp(j) < h) h = dp(j)\n     \
-        \               if (dp(j + 1) < h) h = dp(j + 1)\n                    nextDp(j)\
-        \ = h + 1\n                    ans += h\n                } else {\n        \
-        \            nextDp(j) = 0\n                }\n                j += 1\n    \
-        \        }\n            val temp = dp\n            dp = nextDp\n           \
-        \ nextDp = temp\n            i += 1\n        }\n\n        ans\n    }\n}"
+        \ = {\n        def count(g: Array[Array[Int]]): Int = {\n            val m =\
+        \ g.length\n            val n = g(0).length\n            val dp = Array.ofDim[Int](m,\
+        \ n)\n            for (i <- 0 until m) {\n                System.arraycopy(g(i),\
+        \ 0, dp(i), 0, n)\n            }\n            var total = 0\n            for\
+        \ (r <- m - 2 to 0 by -1) {\n                for (c <- 1 until n - 1) {\n  \
+        \                  if (dp(r)(c) == 1) {\n                        val v1 = dp(r\
+        \ + 1)(c - 1)\n                        val v2 = dp(r + 1)(c)\n             \
+        \           val v3 = dp(r + 1)(c + 1)\n                        var minVal =\
+        \ v1\n                        if (v2 < minVal) minVal = v2\n               \
+        \         if (v3 < minVal) minVal = v3\n                        dp(r)(c) = 1\
+        \ + minVal\n                        total += dp(r)(c) - 1\n                \
+        \    }\n                }\n            }\n            total\n        }\n   \
+        \     count(grid) + count(grid.reverse)\n    }\n}"
       rust: "impl Solution {\n    pub fn count_pyramids(grid: Vec<Vec<i32>>) -> i32\
-        \ {\n        let m = grid.len();\n        let n = grid[0].len();\n        if\
-        \ m < 2 || n < 3 {\n            return 0;\n        }\n\n        let mut ans\
-        \ = 0;\n        let mut dp = grid[m - 1].clone();\n        let mut next_dp =\
-        \ vec![0; n];\n\n        for i in (0..m - 1).rev() {\n            let row =\
-        \ &grid[i];\n            next_dp[0] = row[0];\n            next_dp[n - 1] =\
-        \ row[n - 1];\n            for j in 1..n - 1 {\n                if row[j] ==\
-        \ 1 {\n                    let h = dp[j - 1].min(dp[j]).min(dp[j + 1]);\n  \
-        \                  next_dp[j] = h + 1;\n                    ans += h;\n    \
-        \            } else {\n                    next_dp[j] = 0;\n               \
-        \ }\n            }\n            std::mem::swap(&mut dp, &mut next_dp);\n   \
-        \     }\n\n        dp.copy_from_slice(&grid[0]);\n        for i in 1..m {\n\
-        \            let row = &grid[i];\n            next_dp[0] = row[0];\n       \
-        \     next_dp[n - 1] = row[n - 1];\n            for j in 1..n - 1 {\n      \
-        \          if row[j] == 1 {\n                    let h = dp[j - 1].min(dp[j]).min(dp[j\
-        \ + 1]);\n                    next_dp[j] = h + 1;\n                    ans +=\
-        \ h;\n                } else {\n                    next_dp[j] = 0;\n      \
-        \          }\n            }\n            std::mem::swap(&mut dp, &mut next_dp);\n\
-        \        }\n\n        ans\n    }\n}"
+        \ {\n        fn count_helper(grid: &[Vec<i32>]) -> i32 {\n            let m\
+        \ = grid.len();\n            if m == 0 {\n                return 0;\n      \
+        \      }\n            let n = grid[0].len();\n            if m < 2 || n < 3\
+        \ {\n                return 0;\n            }\n\n            let mut dp = grid.to_vec();\n\
+        \            let mut total = 0;\n\n            for r in (0..m - 1).rev() {\n\
+        \                for c in 1..n - 1 {\n                    if dp[r][c] == 1 {\n\
+        \                        let v1 = dp[r + 1][c - 1];\n                      \
+        \  let v2 = dp[r + 1][c];\n                        let v3 = dp[r + 1][c + 1];\n\
+        \                        let val = 1 + v1.min(v2).min(v3);\n               \
+        \         dp[r][c] = val;\n                        total += val - 1;\n     \
+        \               }\n                }\n            }\n            total\n   \
+        \     }\n\n        let mut g2 = grid.clone();\n        g2.reverse();\n     \
+        \   count_helper(&grid) + count_helper(&g2)\n    }\n}"
       racket: "(define/contract (count-pyramids grid)\n  (-> (listof (listof exact-integer?))\
-        \ exact-integer?)\n  (define (step-row row dp ans)\n    (define first-val (car\
-        \ row))\n    (let loop ([r (cdr row)]\n               [d0 (car dp)]\n      \
-        \         [d1 (cadr dp)]\n               [d-rest (cddr dp)]\n              \
-        \ [acc-dp (list first-val)]\n               [acc-ans ans])\n      (if (null?\
-        \ d-rest)\n          (values (reverse (cons (car r) acc-dp)) acc-ans)\n    \
-        \      (let ([d2 (car d-rest)]\n                [cell (car r)])\n          \
-        \  (if (= cell 1)\n                (let ([h (min d0 d1 d2)])\n             \
-        \     (loop (cdr r) d1 d2 (cdr d-rest) (cons (+ h 1) acc-dp) (+ acc-ans h)))\n\
-        \                (loop (cdr r) d1 d2 (cdr d-rest) (cons 0 acc-dp) acc-ans))))))\n\
-        \  (define (solve rows)\n    (let loop ([rest-rows (cdr rows)]\n           \
-        \    [dp (car rows)]\n               [ans 0])\n      (if (null? rest-rows)\n\
-        \          ans\n          (let-values ([(next-dp next-ans) (step-row (car rest-rows)\
-        \ dp ans)])\n            (loop (cdr rest-rows) next-dp next-ans)))))\n  (define\
-        \ m (length grid))\n  (define n (length (car grid)))\n  (if (or (< m 2) (< n\
-        \ 3))\n      0\n      (+ (solve grid) (solve (reverse grid)))))"
+        \ exact-integer?)\n  (define (count-helper g)\n    (if (null? g)\n        0\n\
+        \        (let* ([m (length g)]\n               [n (length (first g))])\n   \
+        \       (if (or (< m 2) (< n 3))\n              0\n              (let ([dp (for/vector\
+        \ ([row g]) (list->vector row))]\n                    [total 0])\n         \
+        \       (for ([r (in-range (- m 2) -1 -1)])\n                  (let ([curr (vector-ref\
+        \ dp r)]\n                        [next (vector-ref dp (+ r 1))])\n        \
+        \            (for ([c (in-range 1 (- n 1))])\n                      (when (=\
+        \ (vector-ref curr c) 1)\n                        (let* ([v1 (vector-ref next\
+        \ (- c 1))]\n                               [v2 (vector-ref next c)]\n     \
+        \                          [v3 (vector-ref next (+ c 1))]\n                \
+        \               [val (+ 1 (min v1 v2 v3))])\n                          (vector-set!\
+        \ curr c val)\n                          (set! total (+ total (- val 1))))))))\n\
+        \                total)))))\n  (+ (count-helper grid) (count-helper (reverse\
+        \ grid))))"
       erlang: "-spec count_pyramids(Grid :: [[integer()]]) -> integer().\ncount_pyramids(Grid)\
-        \ ->\n  case Grid of\n    [_] -> 0;\n    [First | _] ->\n      case First of\n\
-        \        [_] -> 0;\n        [_, _] -> 0;\n        _ -> solve_pass(Grid) + solve_pass(lists:reverse(Grid))\n\
-        \      end\n  end.\n\nsolve_pass([FirstRow | RestRows]) ->\n  solve_rows(RestRows,\
-        \ FirstRow, 0).\n\nsolve_rows([], _Dp, Ans) ->\n  Ans;\nsolve_rows([[R0 | RRest]\
-        \ | RestRows], [D0, D1 | DRest], Ans) ->\n  {NextDp, NextAns} = step_cols(RRest,\
-        \ D0, D1, DRest, [R0], Ans),\n  solve_rows(RestRows, NextDp, NextAns).\n\nstep_cols([RLast],\
-        \ _D0, _D1, [], AccDp, Ans) ->\n  {lists:reverse([RLast | AccDp]), Ans};\nstep_cols([Cell\
-        \ | RRest], D0, D1, [D2 | DRest], AccDp, Ans) ->\n  case Cell of\n    1 ->\n\
-        \      H = min(D0, min(D1, D2)),\n      step_cols(RRest, D1, D2, DRest, [H +\
-        \ 1 | AccDp], Ans + H);\n    0 ->\n      step_cols(RRest, D1, D2, DRest, [0\
-        \ | AccDp], Ans)\n  end."
+        \ ->\n    count_helper(Grid) + count_helper(lists:reverse(Grid)).\n\ncount_helper(Grid)\
+        \ ->\n    case lists:reverse(Grid) of\n        [] -> 0;\n        [LastRow |\
+        \ RestRows] ->\n            {Total, _} = lists:foldl(fun(CurrRow, {AccTotal,\
+        \ PrevDP}) ->\n                NewDP = compute_row(CurrRow, PrevDP),\n     \
+        \           RowSum = lists:foldl(fun(X, Acc) ->\n                    if X >\
+        \ 1 -> Acc + X - 1; true -> Acc end\n                end, 0, NewDP),\n     \
+        \           {AccTotal + RowSum, NewDP}\n            end, {0, LastRow}, RestRows),\n\
+        \            Total\n    end.\n\ncompute_row([C1 | RestC], PrevDP) ->\n    [C1\
+        \ | compute_mid(RestC, PrevDP, [])];\ncompute_row([], _) -> [].\n\ncompute_mid([C\
+        \ | RestC], [P1, P2, P3 | RestP], Acc) ->\n    Val = if C =:= 1 -> min(P1, min(P2,\
+        \ P3)) + 1; true -> 0 end,\n    compute_mid(RestC, [P2, P3 | RestP], [Val |\
+        \ Acc]);\ncompute_mid([CLast], [_P1, _P2], Acc) ->\n    lists:reverse([CLast\
+        \ | Acc]);\ncompute_mid([], _, Acc) ->\n    lists:reverse(Acc)."
       elixir: "defmodule Solution do\n  @spec count_pyramids(grid :: [[integer]]) ::\
-        \ integer\n  def count_pyramids(grid) do\n    case grid do\n      [_] ->\n \
-        \       0\n\n      [first | _] ->\n        case first do\n          [_] -> 0\n\
-        \          [_, _] -> 0\n          _ -> solve_pass(grid) + solve_pass(Enum.reverse(grid))\n\
-        \        end\n    end\n  end\n\n  defp solve_pass([first_row | rest_rows]) do\n\
-        \    solve_rows(rest_rows, first_row, 0)\n  end\n\n  defp solve_rows([], _dp,\
-        \ ans), do: ans\n\n  defp solve_rows([[r0 | r_rest] | rest_rows], [d0, d1 |\
-        \ d_rest], ans) do\n    {next_dp, next_ans} = step_cols(r_rest, d0, d1, d_rest,\
-        \ [r0], ans)\n    solve_rows(rest_rows, next_dp, next_ans)\n  end\n\n  defp\
-        \ step_cols([r_last], _d0, _d1, [], acc_dp, ans) do\n    {Enum.reverse([r_last\
-        \ | acc_dp]), ans}\n  end\n\n  defp step_cols([1 | r_rest], d0, d1, [d2 | d_rest],\
-        \ acc_dp, ans) do\n    h = min(d0, min(d1, d2))\n    step_cols(r_rest, d1, d2,\
-        \ d_rest, [h + 1 | acc_dp], ans + h)\n  end\n\n  defp step_cols([0 | r_rest],\
-        \ _d0, d1, [d2 | d_rest], acc_dp, ans) do\n    step_cols(r_rest, d1, d2, d_rest,\
-        \ [0 | acc_dp], ans)\n  end\nend"
-    approach: 'We can solve this problem optimally using dynamic programming by observing
-      the recursive structure of a pyramid. A cell (r, c) can serve as the apex of a
-      regular pyramid of height h >= 2 if and only if the cell itself is fertile and
-      the three cells directly beneath it—(r + 1, c - 1), (r + 1, c), and (r + 1, c
-      + 1)—can each serve as the apex of a regular pyramid of height at least h - 1.
-      Defining dp[r][c] as the maximum height of a pyramid with apex at (r, c), we have
-      dp[r][c] = 0 if grid[r][c] == 0, and otherwise dp[r][c] = 1 + min(dp[r + 1][c
-      - 1], dp[r + 1][c], dp[r + 1][c + 1]) when (r, c) is not on the bottom row or
-      lateral boundaries (where dp[r][c] is simply grid[r][c]).
+        \ integer\n  def count_pyramids(grid) do\n    count_helper(grid) + count_helper(Enum.reverse(grid))\n\
+        \  end\n\n  defp count_helper(grid) do\n    case Enum.reverse(grid) do\n   \
+        \   [] -> 0\n      [last_row | rest_rows] ->\n        {total, _} = Enum.reduce(rest_rows,\
+        \ {0, last_row}, fn curr_row, {acc_total, prev_dp} ->\n          new_dp = compute_row(curr_row,\
+        \ prev_dp)\n          row_sum = Enum.reduce(new_dp, 0, fn x, acc -> if x > 1,\
+        \ do: acc + x - 1, else: acc end)\n          {acc_total + row_sum, new_dp}\n\
+        \        end)\n        total\n    end\n  end\n\n  defp compute_row(curr_row,\
+        \ prev_dp) do\n    case curr_row do\n      [c1 | rest_c] -> [c1 | compute_mid(rest_c,\
+        \ prev_dp, [])]\n      [] -> []\n    end\n  end\n\n  defp compute_mid([c | rc],\
+        \ [p1, p2, p3 | rp], acc) do\n    val = if c == 1, do: 1 + min(p1, min(p2, p3)),\
+        \ else: 0\n    compute_mid(rc, [p2, p3 | rp], [val | acc])\n  end\n  defp compute_mid([c_last],\
+        \ [_p1, _p2], acc), do: Enum.reverse([c_last | acc])\n  defp compute_mid([],\
+        \ _, acc), do: Enum.reverse(acc)\nend"
+    approach: 'A pyramidal plot of height $h \ge 2$ with apex at $(r, c)$ requires the
+      cell itself to be fertile, along with valid sub-pyramids of height at least $h
+      - 1$ rooted at $(r + 1, c - 1)$, $(r + 1, c)$, and $(r + 1, c + 1)$. By induction,
+      the union of the spans of these three adjacent pyramids on row $r + d$ covers
+      the exact span $[c - d, c + d]$ needed for a pyramid of height $h$ rooted at $(r,
+      c)$. Therefore, if $grid[r][c] == 1$, the maximum height of a pyramid with apex
+      $(r, c)$ satisfies the recurrence relation $dp[r][c] = 1 + \min(dp[r + 1][c -
+      1], dp[r + 1][c], dp[r + 1][c + 1])$. For any apex with maximum height $h$, it
+      contributes $\max(0, h - 1)$ valid pyramids of height at least 2.
 
 
-      Once we compute the maximum height dp[r][c] for an apex (r, c), any pyramid of
-      height from 2 up to dp[r][c] rooted at (r, c) is valid, contributing max(0, dp[r][c]
-      - 1) pyramids to the total count. Because dp[r][c] only depends on values from
-      row r + 1, we can compute regular pyramids bottom-up using just a 1D rolling array
-      of size n to optimize space. By symmetry, inverse pyramids are simply regular
-      pyramids upside down, so we perform a second top-down pass with the same rolling
-      array transition depending on row r - 1 and sum the counts from both passes.'
-    time_complexity: O(m * n), where m is the number of rows and n is the number of
-      columns. We perform two constant-work passes over the entire m x n grid—one bottom-up
-      pass for regular pyramids and one top-down pass for inverse pyramids—processing
-      each cell in O(1) time.
-    space_complexity: O(n), where n is the number of columns. By processing the grid
-      row by row and maintaining only the previous row's DP states in a 1D array of
-      length n (along with a temporary variable or second row buffer of length n), we
-      avoid allocating an O(m * n) 2D table.
-    elapsed_time: 107.02023220062256
-    model: gemini-4-carbon-low
-    generated_at: 2026-12-14 08:14:53 UTC
+      To count both regular and inverse pyramidal plots, we define a helper function
+      that performs the bottom-up dynamic programming traversal on a given grid. We
+      first call this function on the original grid to count all regular pyramids. Then,
+      we vertically flip the grid (or traverse from top to bottom) and execute the identical
+      counting logic to find all inverse pyramids. Summing the counts from both passes
+      yields the total number of valid plots.'
+    time_complexity: O(m * n) where m and n are the dimensions of the grid. Each cell
+      is processed a constant number of times during the two dynamic programming passes.
+    space_complexity: O(m * n) to maintain the dynamic programming table (or O(n) if
+      space-optimized, or O(m * n) for storing the grid state during vertical reversal).
+    elapsed_time: 376.9802830219269
+    model: gemini-3-flash-preview
+    generated_at: 2026-12-14 11:55:28 UTC
 ---
 
 ## Problem #2088: Count Fertile Pyramids in a Land
@@ -489,13 +337,13 @@ The total number of plots is 7 + 6 = 13.
 
 4. For the cell (r, c), is there a relation between the number of pyramids for which it serves as the apex and dp[r][c]? How does it help in calculating the answer?
 
-## ✨ AI-Generated Solution (gemini-4-carbon-low)
+## ✨ AI-Generated Solution (gemini-3-flash-preview)
 
 ### Approach
 
-We can solve this problem optimally using dynamic programming by observing the recursive structure of a pyramid. A cell (r, c) can serve as the apex of a regular pyramid of height h >= 2 if and only if the cell itself is fertile and the three cells directly beneath it—(r + 1, c - 1), (r + 1, c), and (r + 1, c + 1)—can each serve as the apex of a regular pyramid of height at least h - 1. Defining dp[r][c] as the maximum height of a pyramid with apex at (r, c), we have dp[r][c] = 0 if grid[r][c] == 0, and otherwise dp[r][c] = 1 + min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1]) when (r, c) is not on the bottom row or lateral boundaries (where dp[r][c] is simply grid[r][c]).
+A pyramidal plot of height $h \ge 2$ with apex at $(r, c)$ requires the cell itself to be fertile, along with valid sub-pyramids of height at least $h - 1$ rooted at $(r + 1, c - 1)$, $(r + 1, c)$, and $(r + 1, c + 1)$. By induction, the union of the spans of these three adjacent pyramids on row $r + d$ covers the exact span $[c - d, c + d]$ needed for a pyramid of height $h$ rooted at $(r, c)$. Therefore, if $grid[r][c] == 1$, the maximum height of a pyramid with apex $(r, c)$ satisfies the recurrence relation $dp[r][c] = 1 + \min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1])$. For any apex with maximum height $h$, it contributes $\max(0, h - 1)$ valid pyramids of height at least 2.
 
-Once we compute the maximum height dp[r][c] for an apex (r, c), any pyramid of height from 2 up to dp[r][c] rooted at (r, c) is valid, contributing max(0, dp[r][c] - 1) pyramids to the total count. Because dp[r][c] only depends on values from row r + 1, we can compute regular pyramids bottom-up using just a 1D rolling array of size n to optimize space. By symmetry, inverse pyramids are simply regular pyramids upside down, so we perform a second top-down pass with the same rolling array transition depending on row r - 1 and sum the counts from both passes.
+To count both regular and inverse pyramidal plots, we define a helper function that performs the bottom-up dynamic programming traversal on a given grid. We first call this function on the original grid to count all regular pyramids. Then, we vertically flip the grid (or traverse from top to bottom) and execute the identical counting logic to find all inverse pyramids. Summing the counts from both passes yields the total number of valid plots.
 
 ### Code
 
@@ -548,45 +396,23 @@ Once we compute the maximum height dp[r][c] for an apex (r, c), any pyramid of h
 class Solution {
 public:
     int countPyramids(vector<vector<int>>& grid) {
-        int m = grid.size();
-        int n = grid[0].size();
-        int ans = 0;
-        vector<int> dp(n, 0), next_dp(n, 0);
-
-        for (int j = 0; j < n; ++j) {
-            dp[j] = grid[m - 1][j];
-        }
-        for (int i = m - 2; i >= 0; --i) {
-            next_dp[0] = grid[i][0];
-            next_dp[n - 1] = grid[i][n - 1];
-            for (int j = 1; j < n - 1; ++j) {
-                if (grid[i][j] == 0) {
-                    next_dp[j] = 0;
-                } else {
-                    next_dp[j] = 1 + min({dp[j - 1], dp[j], dp[j + 1]});
-                    ans += next_dp[j] - 1;
+        auto count = [](vector<vector<int>> g) {
+            int m = g.size(), n = g[0].size();
+            int total = 0;
+            for (int r = m - 2; r >= 0; --r) {
+                for (int c = 1; c < n - 1; ++c) {
+                    if (g[r][c] == 1) {
+                        g[r][c] = 1 + min({g[r + 1][c - 1], g[r + 1][c], g[r + 1][c + 1]});
+                        total += g[r][c] - 1;
+                    }
                 }
             }
-            swap(dp, next_dp);
-        }
+            return total;
+        };
 
-        for (int j = 0; j < n; ++j) {
-            dp[j] = grid[0][j];
-        }
-        for (int i = 1; i < m; ++i) {
-            next_dp[0] = grid[i][0];
-            next_dp[n - 1] = grid[i][n - 1];
-            for (int j = 1; j < n - 1; ++j) {
-                if (grid[i][j] == 0) {
-                    next_dp[j] = 0;
-                } else {
-                    next_dp[j] = 1 + min({dp[j - 1], dp[j], dp[j + 1]});
-                    ans += next_dp[j] - 1;
-                }
-            }
-            swap(dp, next_dp);
-        }
-
+        int ans = count(grid);
+        reverse(grid.begin(), grid.end());
+        ans += count(grid);
         return ans;
     }
 };
@@ -601,51 +427,36 @@ public:
 {% raw %}
 class Solution {
     public int countPyramids(int[][] grid) {
+        int ans = count(grid);
+        int m = grid.length;
+        for (int i = 0; i < m / 2; ++i) {
+            int[] temp = grid[i];
+            grid[i] = grid[m - 1 - i];
+            grid[m - 1 - i] = temp;
+        }
+        ans += count(grid);
+        return ans;
+    }
+
+    private int count(int[][] grid) {
         int m = grid.length;
         int n = grid[0].length;
-        int ans = 0;
-        int[] dp = new int[n];
-        int[] nextDp = new int[n];
-
-        for (int j = 0; j < n; j++) {
-            dp[j] = grid[m - 1][j];
+        int[][] dp = new int[m][n];
+        int total = 0;
+        for (int r = 0; r < m; ++r) {
+            for (int c = 0; c < n; ++c) {
+                dp[r][c] = grid[r][c];
+            }
         }
-        for (int i = m - 2; i >= 0; i--) {
-            nextDp[0] = grid[i][0];
-            nextDp[n - 1] = grid[i][n - 1];
-            for (int j = 1; j < n - 1; j++) {
-                if (grid[i][j] == 0) {
-                    nextDp[j] = 0;
-                } else {
-                    nextDp[j] = 1 + Math.min(dp[j - 1], Math.min(dp[j], dp[j + 1]));
-                    ans += nextDp[j] - 1;
+        for (int r = m - 2; r >= 0; --r) {
+            for (int c = 1; c < n - 1; ++c) {
+                if (dp[r][c] == 1) {
+                    dp[r][c] = 1 + Math.min(dp[r + 1][c], Math.min(dp[r + 1][c - 1], dp[r + 1][c + 1]));
+                    total += dp[r][c] - 1;
                 }
             }
-            int[] temp = dp;
-            dp = nextDp;
-            nextDp = temp;
         }
-
-        for (int j = 0; j < n; j++) {
-            dp[j] = grid[0][j];
-        }
-        for (int i = 1; i < m; i++) {
-            nextDp[0] = grid[i][0];
-            nextDp[n - 1] = grid[i][n - 1];
-            for (int j = 1; j < n - 1; j++) {
-                if (grid[i][j] == 0) {
-                    nextDp[j] = 0;
-                } else {
-                    nextDp[j] = 1 + Math.min(dp[j - 1], Math.min(dp[j], dp[j + 1]));
-                    ans += nextDp[j] - 1;
-                }
-            }
-            int[] temp = dp;
-            dp = nextDp;
-            nextDp = temp;
-        }
-
-        return ans;
+        return total;
     }
 }
 {% endraw %}
@@ -663,48 +474,18 @@ class Solution(object):
         :type grid: List[List[int]]
         :rtype: int
         """
-        m = len(grid)
-        n = len(grid[0])
-        if m < 2 or n < 3:
-            return 0
+        def count(g):
+            m, n = len(g), len(g[0])
+            dp = [row[:] for row in g]
+            total = 0
+            for r in range(m - 2, -1, -1):
+                for c in range(1, n - 1):
+                    if dp[r][c] == 1:
+                        dp[r][c] = 1 + min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1])
+                        total += dp[r][c] - 1
+            return total
 
-        ans = 0
-
-        dp = list(grid[m - 1])
-        for i in range(m - 2, -1, -1):
-            row = grid[i]
-            next_dp = [0] * n
-            next_dp[0] = row[0]
-            next_dp[n - 1] = row[n - 1]
-            for j in range(1, n - 1):
-                if row[j]:
-                    h = dp[j - 1]
-                    if dp[j] < h:
-                        h = dp[j]
-                    if dp[j + 1] < h:
-                        h = dp[j + 1]
-                    next_dp[j] = h + 1
-                    ans += h
-            dp = next_dp
-
-        dp = list(grid[0])
-        for i in range(1, m):
-            row = grid[i]
-            next_dp = [0] * n
-            next_dp[0] = row[0]
-            next_dp[n - 1] = row[n - 1]
-            for j in range(1, n - 1):
-                if row[j]:
-                    h = dp[j - 1]
-                    if dp[j] < h:
-                        h = dp[j]
-                    if dp[j + 1] < h:
-                        h = dp[j + 1]
-                    next_dp[j] = h + 1
-                    ans += h
-            dp = next_dp
-
-        return ans
+        return count(grid) + count(grid[::-1])
 {% endraw %}
 {% endhighlight %}
 
@@ -716,48 +497,18 @@ class Solution(object):
 {% raw %}
 class Solution:
     def countPyramids(self, grid: list[list[int]]) -> int:
-        m = len(grid)
-        n = len(grid[0])
-        if m < 2 or n < 3:
-            return 0
+        def count(g: list[list[int]]) -> int:
+            m, n = len(g), len(g[0])
+            dp = [row[:] for row in g]
+            total = 0
+            for r in range(m - 2, -1, -1):
+                for c in range(1, n - 1):
+                    if dp[r][c] == 1:
+                        dp[r][c] = 1 + min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1])
+                        total += dp[r][c] - 1
+            return total
 
-        ans = 0
-
-        dp = grid[m - 1][:]
-        for i in range(m - 2, -1, -1):
-            row = grid[i]
-            next_dp = [0] * n
-            next_dp[0] = row[0]
-            next_dp[n - 1] = row[n - 1]
-            for j in range(1, n - 1):
-                if row[j]:
-                    h = dp[j - 1]
-                    if dp[j] < h:
-                        h = dp[j]
-                    if dp[j + 1] < h:
-                        h = dp[j + 1]
-                    next_dp[j] = h + 1
-                    ans += h
-            dp = next_dp
-
-        dp = grid[0][:]
-        for i in range(1, m):
-            row = grid[i]
-            next_dp = [0] * n
-            next_dp[0] = row[0]
-            next_dp[n - 1] = row[n - 1]
-            for j in range(1, n - 1):
-                if row[j]:
-                    h = dp[j - 1]
-                    if dp[j] < h:
-                        h = dp[j]
-                    if dp[j + 1] < h:
-                        h = dp[j + 1]
-                    next_dp[j] = h + 1
-                    ans += h
-            dp = next_dp
-
-        return ans
+        return count(grid) + count(grid[::-1])
 {% endraw %}
 {% endhighlight %}
 
@@ -767,73 +518,36 @@ class Solution:
 
 {% highlight c %}
 {% raw %}
-#include <stdlib.h>
-#include <string.h>
+int countHelper(int** grid, int m, int n, int reverse) {
+    int* dp = (int*)malloc(m * n * sizeof(int));
+    for (int r = 0; r < m; ++r) {
+        int src_r = reverse ? (m - 1 - r) : r;
+        for (int c = 0; c < n; ++c) {
+            dp[r * n + c] = grid[src_r][c];
+        }
+    }
+    int total = 0;
+    for (int r = m - 2; r >= 0; --r) {
+        for (int c = 1; c < n - 1; ++c) {
+            if (dp[r * n + c] == 1) {
+                int left = dp[(r + 1) * n + (c - 1)];
+                int mid = dp[(r + 1) * n + c];
+                int right = dp[(r + 1) * n + (c + 1)];
+                int min_val = left < mid ? left : mid;
+                if (right < min_val) min_val = right;
+                dp[r * n + c] = 1 + min_val;
+                total += dp[r * n + c] - 1;
+            }
+        }
+    }
+    free(dp);
+    return total;
+}
 
 int countPyramids(int** grid, int gridSize, int* gridColSize) {
     int m = gridSize;
     int n = gridColSize[0];
-    if (m < 2 || n < 3) {
-        return 0;
-    }
-
-    int ans = 0;
-    int* dp = (int*)malloc(n * sizeof(int));
-    int* next_dp = (int*)malloc(n * sizeof(int));
-
-    memcpy(dp, grid[m - 1], n * sizeof(int));
-    for (int i = m - 2; i >= 0; i--) {
-        int* row = grid[i];
-        next_dp[0] = row[0];
-        next_dp[n - 1] = row[n - 1];
-        for (int j = 1; j < n - 1; j++) {
-            if (row[j]) {
-                int h = dp[j - 1];
-                if (dp[j] < h) {
-                    h = dp[j];
-                }
-                if (dp[j + 1] < h) {
-                    h = dp[j + 1];
-                }
-                next_dp[j] = h + 1;
-                ans += h;
-            } else {
-                next_dp[j] = 0;
-            }
-        }
-        int* temp = dp;
-        dp = next_dp;
-        next_dp = temp;
-    }
-
-    memcpy(dp, grid[0], n * sizeof(int));
-    for (int i = 1; i < m; i++) {
-        int* row = grid[i];
-        next_dp[0] = row[0];
-        next_dp[n - 1] = row[n - 1];
-        for (int j = 1; j < n - 1; j++) {
-            if (row[j]) {
-                int h = dp[j - 1];
-                if (dp[j] < h) {
-                    h = dp[j];
-                }
-                if (dp[j + 1] < h) {
-                    h = dp[j + 1];
-                }
-                next_dp[j] = h + 1;
-                ans += h;
-            } else {
-                next_dp[j] = 0;
-            }
-        }
-        int* temp = dp;
-        dp = next_dp;
-        next_dp = temp;
-    }
-
-    free(dp);
-    free(next_dp);
-    return ans;
+    return countHelper(grid, m, n, 0) + countHelper(grid, m, n, 1);
 }
 {% endraw %}
 {% endhighlight %}
@@ -844,71 +558,32 @@ int countPyramids(int** grid, int gridSize, int* gridColSize) {
 
 {% highlight csharp %}
 {% raw %}
-using System;
-
 public class Solution {
-    public int CountPyramids(int[][] grid) {
+    private int Count(int[][] grid, bool reverse) {
         int m = grid.Length;
         int n = grid[0].Length;
-        if (m < 2 || n < 3) {
-            return 0;
+        int[][] dp = new int[m][];
+        for (int r = 0; r < m; ++r) {
+            dp[r] = new int[n];
+            int srcR = reverse ? (m - 1 - r) : r;
+            for (int c = 0; c < n; ++c) {
+                dp[r][c] = grid[srcR][c];
+            }
         }
-
-        int ans = 0;
-        int[] dp = new int[n];
-        int[] nextDp = new int[n];
-
-        Array.Copy(grid[m - 1], dp, n);
-        for (int i = m - 2; i >= 0; i--) {
-            int[] row = grid[i];
-            nextDp[0] = row[0];
-            nextDp[n - 1] = row[n - 1];
-            for (int j = 1; j < n - 1; j++) {
-                if (row[j] == 1) {
-                    int h = dp[j - 1];
-                    if (dp[j] < h) {
-                        h = dp[j];
-                    }
-                    if (dp[j + 1] < h) {
-                        h = dp[j + 1];
-                    }
-                    nextDp[j] = h + 1;
-                    ans += h;
-                } else {
-                    nextDp[j] = 0;
+        int total = 0;
+        for (int r = m - 2; r >= 0; --r) {
+            for (int c = 1; c < n - 1; ++c) {
+                if (dp[r][c] == 1) {
+                    dp[r][c] = 1 + Math.Min(dp[r + 1][c - 1], Math.Min(dp[r + 1][c], dp[r + 1][c + 1]));
+                    total += dp[r][c] - 1;
                 }
             }
-            int[] temp = dp;
-            dp = nextDp;
-            nextDp = temp;
         }
+        return total;
+    }
 
-        Array.Copy(grid[0], dp, n);
-        for (int i = 1; i < m; i++) {
-            int[] row = grid[i];
-            nextDp[0] = row[0];
-            nextDp[n - 1] = row[n - 1];
-            for (int j = 1; j < n - 1; j++) {
-                if (row[j] == 1) {
-                    int h = dp[j - 1];
-                    if (dp[j] < h) {
-                        h = dp[j];
-                    }
-                    if (dp[j + 1] < h) {
-                        h = dp[j + 1];
-                    }
-                    nextDp[j] = h + 1;
-                    ans += h;
-                } else {
-                    nextDp[j] = 0;
-                }
-            }
-            int[] temp = dp;
-            dp = nextDp;
-            nextDp = temp;
-        }
-
-        return ans;
+    public int CountPyramids(int[][] grid) {
+        return Count(grid, false) + Count(grid, true);
     }
 }
 {% endraw %}
@@ -925,66 +600,23 @@ public class Solution {
  * @return {number}
  */
 var countPyramids = function(grid) {
-    const m = grid.length;
-    const n = grid[0].length;
-    if (m < 2 || n < 3) {
-        return 0;
-    }
-
-    let ans = 0;
-    let dp = new Int32Array(grid[m - 1]);
-    let nextDp = new Int32Array(n);
-
-    for (let i = m - 2; i >= 0; i--) {
-        const row = grid[i];
-        nextDp[0] = row[0];
-        nextDp[n - 1] = row[n - 1];
-        for (let j = 1; j < n - 1; j++) {
-            if (row[j] === 1) {
-                let h = dp[j - 1];
-                if (dp[j] < h) {
-                    h = dp[j];
+    const count = (g) => {
+        const m = g.length;
+        const n = g[0].length;
+        const dp = g.map(row => [...row]);
+        let total = 0;
+        for (let r = m - 2; r >= 0; --r) {
+            for (let c = 1; c < n - 1; ++c) {
+                if (dp[r][c] === 1) {
+                    dp[r][c] = 1 + Math.min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1]);
+                    total += dp[r][c] - 1;
                 }
-                if (dp[j + 1] < h) {
-                    h = dp[j + 1];
-                }
-                nextDp[j] = h + 1;
-                ans += h;
-            } else {
-                nextDp[j] = 0;
             }
         }
-        const temp = dp;
-        dp = nextDp;
-        nextDp = temp;
-    }
+        return total;
+    };
 
-    dp.set(grid[0]);
-    for (let i = 1; i < m; i++) {
-        const row = grid[i];
-        nextDp[0] = row[0];
-        nextDp[n - 1] = row[n - 1];
-        for (let j = 1; j < n - 1; j++) {
-            if (row[j] === 1) {
-                let h = dp[j - 1];
-                if (dp[j] < h) {
-                    h = dp[j];
-                }
-                if (dp[j + 1] < h) {
-                    h = dp[j + 1];
-                }
-                nextDp[j] = h + 1;
-                ans += h;
-            } else {
-                nextDp[j] = 0;
-            }
-        }
-        const temp = dp;
-        dp = nextDp;
-        nextDp = temp;
-    }
-
-    return ans;
+    return count(grid) + count(grid.slice().reverse());
 };
 {% endraw %}
 {% endhighlight %}
@@ -996,67 +628,25 @@ var countPyramids = function(grid) {
 {% highlight typescript %}
 {% raw %}
 function countPyramids(grid: number[][]): number {
-    const m = grid.length;
-    const n = grid[0].length;
-    if (m < 2 || n < 3) {
-        return 0;
-    }
-
-    let ans = 0;
-    let dp = new Int32Array(n);
-    let nextDp = new Int32Array(n);
-
-    const lastRow = grid[m - 1];
-    for (let j = 0; j < n; j++) {
-        dp[j] = lastRow[j];
-    }
-
-    for (let i = m - 2; i >= 0; i--) {
-        const row = grid[i];
-        nextDp[0] = row[0];
-        nextDp[n - 1] = row[n - 1];
-        for (let j = 1; j < n - 1; j++) {
-            if (row[j] === 1) {
-                let h = dp[j - 1];
-                if (dp[j] < h) h = dp[j];
-                if (dp[j + 1] < h) h = dp[j + 1];
-                nextDp[j] = h + 1;
-                ans += h;
-            } else {
-                nextDp[j] = 0;
+    function solve(g: number[][]): number {
+        const m = g.length;
+        if (m < 2) return 0;
+        const n = g[0].length;
+        const dp: number[][] = g.map(row => [...row]);
+        let total = 0;
+        for (let r = m - 2; r >= 0; r--) {
+            for (let c = 1; c < n - 1; c++) {
+                if (dp[r][c] === 1) {
+                    dp[r][c] = 1 + Math.min(dp[r + 1][c - 1], dp[r + 1][c], dp[r + 1][c + 1]);
+                    total += dp[r][c] - 1;
+                }
             }
         }
-        const tmp = dp;
-        dp = nextDp;
-        nextDp = tmp;
+        return total;
     }
 
-    const firstRow = grid[0];
-    for (let j = 0; j < n; j++) {
-        dp[j] = firstRow[j];
-    }
-
-    for (let i = 1; i < m; i++) {
-        const row = grid[i];
-        nextDp[0] = row[0];
-        nextDp[n - 1] = row[n - 1];
-        for (let j = 1; j < n - 1; j++) {
-            if (row[j] === 1) {
-                let h = dp[j - 1];
-                if (dp[j] < h) h = dp[j];
-                if (dp[j + 1] < h) h = dp[j + 1];
-                nextDp[j] = h + 1;
-                ans += h;
-            } else {
-                nextDp[j] = 0;
-            }
-        }
-        const tmp = dp;
-        dp = nextDp;
-        nextDp = tmp;
-    }
-
-    return ans;
+    const reversedGrid = [...grid].reverse();
+    return solve(grid) + solve(reversedGrid);
 };
 {% endraw %}
 {% endhighlight %}
@@ -1074,58 +664,24 @@ class Solution {
      * @return Integer
      */
     function countPyramids($grid) {
-        $m = count($grid);
-        $n = count($grid[0]);
-        if ($m < 2 || $n < 3) {
-            return 0;
-        }
+        return $this->solve($grid) + $this->solve(array_reverse($grid));
+    }
 
-        $ans = 0;
-        $dp = $grid[$m - 1];
-        for ($i = $m - 2; $i >= 0; $i--) {
-            $row = $grid[$i];
-            $nextDp = array_fill(0, $n, 0);
-            $nextDp[0] = $row[0];
-            $nextDp[$n - 1] = $row[$n - 1];
-            for ($j = 1; $j < $n - 1; $j++) {
-                if ($row[$j] === 1) {
-                    $h = $dp[$j - 1];
-                    if ($dp[$j] < $h) {
-                        $h = $dp[$j];
-                    }
-                    if ($dp[$j + 1] < $h) {
-                        $h = $dp[$j + 1];
-                    }
-                    $nextDp[$j] = $h + 1;
-                    $ans += $h;
+    private function solve($g) {
+        $m = count($g);
+        if ($m < 2) return 0;
+        $n = count($g[0]);
+        $dp = $g;
+        $total = 0;
+        for ($r = $m - 2; $r >= 0; $r--) {
+            for ($c = 1; $c < $n - 1; $c++) {
+                if ($dp[$r][$c] == 1) {
+                    $dp[$r][$c] = 1 + min($dp[$r + 1][$c - 1], $dp[$r + 1][$c], $dp[$r + 1][$c + 1]);
+                    $total += $dp[$r][$c] - 1;
                 }
             }
-            $dp = $nextDp;
         }
-
-        $dp = $grid[0];
-        for ($i = 1; $i < $m; $i++) {
-            $row = $grid[$i];
-            $nextDp = array_fill(0, $n, 0);
-            $nextDp[0] = $row[0];
-            $nextDp[$n - 1] = $row[$n - 1];
-            for ($j = 1; $j < $n - 1; $j++) {
-                if ($row[$j] === 1) {
-                    $h = $dp[$j - 1];
-                    if ($dp[$j] < $h) {
-                        $h = $dp[$j];
-                    }
-                    if ($dp[$j + 1] < $h) {
-                        $h = $dp[$j + 1];
-                    }
-                    $nextDp[$j] = $h + 1;
-                    $ans += $h;
-                }
-            }
-            $dp = $nextDp;
-        }
-
-        return $ans;
+        return $total;
     }
 }
 {% endraw %}
@@ -1139,54 +695,26 @@ class Solution {
 {% raw %}
 class Solution {
     func countPyramids(_ grid: [[Int]]) -> Int {
-        let m = grid.count
-        let n = grid[0].count
-        if m < 2 || n < 3 {
-            return 0
-        }
-
-        var ans = 0
-        var dp = grid[m - 1]
-        var nextDp = [Int](repeating: 0, count: n)
-
-        for i in stride(from: m - 2, through: 0, by: -1) {
-            let row = grid[i]
-            nextDp[0] = row[0]
-            nextDp[n - 1] = row[n - 1]
-            for j in 1..<(n - 1) {
-                if row[j] == 1 {
-                    var h = dp[j - 1]
-                    if dp[j] < h { h = dp[j] }
-                    if dp[j + 1] < h { h = dp[j + 1] }
-                    nextDp[j] = h + 1
-                    ans += h
-                } else {
-                    nextDp[j] = 0
+        func solve(_ g: [[Int]]) -> Int {
+            let m = g.count
+            if m < 2 { return 0 }
+            let n = g[0].count
+            var dp = g
+            var total = 0
+            for r in (0...(m - 2)).reversed() {
+                for c in 1..<(n - 1) {
+                    if dp[r][c] == 1 {
+                        let mn = min(dp[r + 1][c - 1], min(dp[r + 1][c], dp[r + 1][c + 1]))
+                        dp[r][c] = 1 + mn
+                        total += dp[r][c] - 1
+                    }
                 }
             }
-            swap(&dp, &nextDp)
+            return total
         }
 
-        dp = grid[0]
-        for i in 1..<m {
-            let row = grid[i]
-            nextDp[0] = row[0]
-            nextDp[n - 1] = row[n - 1]
-            for j in 1..<(n - 1) {
-                if row[j] == 1 {
-                    var h = dp[j - 1]
-                    if dp[j] < h { h = dp[j] }
-                    if dp[j + 1] < h { h = dp[j + 1] }
-                    nextDp[j] = h + 1
-                    ans += h
-                } else {
-                    nextDp[j] = 0
-                }
-            }
-            swap(&dp, &nextDp)
-        }
-
-        return ans
+        let reversedGrid: [[Int]] = Array(grid.reversed())
+        return solve(grid) + solve(reversedGrid)
     }
 }
 {% endraw %}
@@ -1200,58 +728,26 @@ class Solution {
 {% raw %}
 class Solution {
     fun countPyramids(grid: Array<IntArray>): Int {
-        val m = grid.size
-        val n = grid[0].size
-        if (m < 2 || n < 3) {
-            return 0
-        }
-
-        var ans = 0
-        var dp = grid[m - 1].clone()
-        var nextDp = IntArray(n)
-
-        for (i in m - 2 downTo 0) {
-            val row = grid[i]
-            nextDp[0] = row[0]
-            nextDp[n - 1] = row[n - 1]
-            for (j in 1 until n - 1) {
-                if (row[j] == 1) {
-                    var h = dp[j - 1]
-                    if (dp[j] < h) h = dp[j]
-                    if (dp[j + 1] < h) h = dp[j + 1]
-                    nextDp[j] = h + 1
-                    ans += h
-                } else {
-                    nextDp[j] = 0
+        fun solve(g: Array<IntArray>): Int {
+            val m = g.size
+            if (m < 2) return 0
+            val n = g[0].size
+            val dp = Array(m) { r -> g[r].copyOf() }
+            var total = 0
+            for (r in m - 2 downTo 0) {
+                for (c in 1 until n - 1) {
+                    if (dp[r][c] == 1) {
+                        val mn = minOf(dp[r + 1][c - 1], minOf(dp[r + 1][c], dp[r + 1][c + 1]))
+                        dp[r][c] = 1 + mn
+                        total += dp[r][c] - 1
+                    }
                 }
             }
-            val tmp = dp
-            dp = nextDp
-            nextDp = tmp
+            return total
         }
 
-        System.arraycopy(grid[0], 0, dp, 0, n)
-        for (i in 1 until m) {
-            val row = grid[i]
-            nextDp[0] = row[0]
-            nextDp[n - 1] = row[n - 1]
-            for (j in 1 until n - 1) {
-                if (row[j] == 1) {
-                    var h = dp[j - 1]
-                    if (dp[j] < h) h = dp[j]
-                    if (dp[j + 1] < h) h = dp[j + 1]
-                    nextDp[j] = h + 1
-                    ans += h
-                } else {
-                    nextDp[j] = 0
-                }
-            }
-            val tmp = dp
-            dp = nextDp
-            nextDp = tmp
-        }
-
-        return ans
+        val reversedGrid = grid.copyOf().apply { reverse() }
+        return solve(grid) + solve(reversedGrid)
     }
 }
 {% endraw %}
@@ -1265,69 +761,29 @@ class Solution {
 {% raw %}
 class Solution {
   int countPyramids(List<List<int>> grid) {
-    int m = grid.length;
-    int n = grid[0].length;
-    if (m < 2 || n < 3) {
-      return 0;
-    }
-
-    int ans = 0;
-    List<int> dp = List<int>.from(grid[m - 1]);
-    List<int> nextDp = List<int>.filled(n, 0);
-
-    for (int i = m - 2; i >= 0; i--) {
-      List<int> row = grid[i];
-      nextDp[0] = row[0];
-      nextDp[n - 1] = row[n - 1];
-      for (int j = 1; j < n - 1; j++) {
-        if (row[j] == 1) {
-          int h = dp[j - 1];
-          if (dp[j] < h) {
-            h = dp[j];
+    int solve(List<List<int>> g) {
+      int m = g.length;
+      int n = g[0].length;
+      List<List<int>> dp = List.generate(m, (i) => List<int>.from(g[i]));
+      int total = 0;
+      for (int r = m - 2; r >= 0; r--) {
+        for (int c = 1; c < n - 1; c++) {
+          if (dp[r][c] == 1) {
+            int v1 = dp[r + 1][c - 1];
+            int v2 = dp[r + 1][c];
+            int v3 = dp[r + 1][c + 1];
+            int minVal = v1;
+            if (v2 < minVal) minVal = v2;
+            if (v3 < minVal) minVal = v3;
+            dp[r][c] = 1 + minVal;
+            total += dp[r][c] - 1;
           }
-          if (dp[j + 1] < h) {
-            h = dp[j + 1];
-          }
-          nextDp[j] = h + 1;
-          ans += h;
-        } else {
-          nextDp[j] = 0;
         }
       }
-      List<int> temp = dp;
-      dp = nextDp;
-      nextDp = temp;
+      return total;
     }
 
-    for (int j = 0; j < n; j++) {
-      dp[j] = grid[0][j];
-    }
-
-    for (int i = 1; i < m; i++) {
-      List<int> row = grid[i];
-      nextDp[0] = row[0];
-      nextDp[n - 1] = row[n - 1];
-      for (int j = 1; j < n - 1; j++) {
-        if (row[j] == 1) {
-          int h = dp[j - 1];
-          if (dp[j] < h) {
-            h = dp[j];
-          }
-          if (dp[j + 1] < h) {
-            h = dp[j + 1];
-          }
-          nextDp[j] = h + 1;
-          ans += h;
-        } else {
-          nextDp[j] = 0;
-        }
-      }
-      List<int> temp = dp;
-      dp = nextDp;
-      nextDp = temp;
-    }
-
-    return ans;
+    return solve(grid) + solve(grid.reversed.toList());
   }
 }
 {% endraw %}
@@ -1340,63 +796,39 @@ class Solution {
 {% highlight go %}
 {% raw %}
 func countPyramids(grid [][]int) int {
-	m := len(grid)
-	n := len(grid[0])
-	if m < 2 || n < 3 {
-		return 0
-	}
+    solve := func(g [][]int) int {
+        m := len(g)
+        n := len(g[0])
+        dp := make([][]int, m)
+        for i := range g {
+            dp[i] = make([]int, n)
+            copy(dp[i], g[i])
+        }
+        total := 0
+        for r := m - 2; r >= 0; r-- {
+            for c := 1; c < n - 1; c++ {
+                if dp[r][c] == 1 {
+                    v1 := dp[r+1][c-1]
+                    v2 := dp[r+1][c]
+                    v3 := dp[r+1][c+1]
+                    minVal := v1
+                    if v2 < minVal { minVal = v2 }
+                    if v3 < minVal { minVal = v3 }
+                    dp[r][c] = 1 + minVal
+                    total += dp[r][c] - 1
+                }
+            }
+        }
+        return total
+    }
 
-	ans := 0
-	dp := make([]int, n)
-	nextDp := make([]int, n)
-	copy(dp, grid[m-1])
+    m := len(grid)
+    revGrid := make([][]int, m)
+    for i := 0; i < m; i++ {
+        revGrid[i] = grid[m-1-i]
+    }
 
-	for i := m - 2; i >= 0; i-- {
-		row := grid[i]
-		nextDp[0] = row[0]
-		nextDp[n-1] = row[n-1]
-		for j := 1; j < n-1; j++ {
-			if row[j] == 1 {
-				h := dp[j-1]
-				if dp[j] < h {
-					h = dp[j]
-				}
-				if dp[j+1] < h {
-					h = dp[j+1]
-				}
-				nextDp[j] = h + 1
-				ans += h
-			} else {
-				nextDp[j] = 0
-			}
-		}
-		dp, nextDp = nextDp, dp
-	}
-
-	copy(dp, grid[0])
-	for i := 1; i < m; i++ {
-		row := grid[i]
-		nextDp[0] = row[0]
-		nextDp[n-1] = row[n-1]
-		for j := 1; j < n-1; j++ {
-			if row[j] == 1 {
-				h := dp[j-1]
-				if dp[j] < h {
-					h = dp[j]
-				}
-				if dp[j+1] < h {
-					h = dp[j+1]
-				}
-				nextDp[j] = h + 1
-				ans += h
-			} else {
-				nextDp[j] = 0
-			}
-		}
-		dp, nextDp = nextDp, dp
-	}
-
-	return ans
+    return solve(grid) + solve(revGrid)
 }
 {% endraw %}
 {% endhighlight %}
@@ -1410,65 +842,28 @@ func countPyramids(grid [][]int) int {
 # @param {Integer[][]} grid
 # @return {Integer}
 def count_pyramids(grid)
-  m = grid.length
-  n = grid[0].length
-  return 0 if m < 2 || n < 3
-
-  ans = 0
-  dp = grid[m - 1].dup
-  next_dp = Array.new(n, 0)
-  limit = n - 2
-
-  i = m - 2
-  while i >= 0
-    row = grid[i]
-    next_dp[0] = row[0]
-    next_dp[n - 1] = row[n - 1]
-    j = 1
-    while j <= limit
-      if row[j] == 1
-        h = dp[j - 1]
-        b = dp[j]
-        c = dp[j + 1]
-        h = b if b < h
-        h = c if c < h
-        next_dp[j] = h + 1
-        ans += h
-      else
-        next_dp[j] = 0
+  count_func = lambda do |g|
+    m = g.length
+    n = g[0].length
+    dp = g.map(&:dup)
+    total = 0
+    (m - 2).downto(0) do |r|
+      (1...(n - 1)).each do |c|
+        if dp[r][c] == 1
+          v1 = dp[r + 1][c - 1]
+          v2 = dp[r + 1][c]
+          v3 = dp[r + 1][c + 1]
+          min_v = v1
+          min_v = v2 if v2 < min_v
+          min_v = v3 if v3 < min_v
+          dp[r][c] = 1 + min_v
+          total += dp[r][c] - 1
+        end
       end
-      j += 1
     end
-    dp, next_dp = next_dp, dp
-    i -= 1
+    total
   end
-
-  dp = grid[0].dup
-  i = 1
-  while i < m
-    row = grid[i]
-    next_dp[0] = row[0]
-    next_dp[n - 1] = row[n - 1]
-    j = 1
-    while j <= limit
-      if row[j] == 1
-        h = dp[j - 1]
-        b = dp[j]
-        c = dp[j + 1]
-        h = b if b < h
-        h = c if c < h
-        next_dp[j] = h + 1
-        ans += h
-      else
-        next_dp[j] = 0
-      end
-      j += 1
-    end
-    dp, next_dp = next_dp, dp
-    i += 1
-  end
-
-  ans
+  count_func.call(grid) + count_func.call(grid.reverse)
 end
 {% endraw %}
 {% endhighlight %}
@@ -1481,66 +876,31 @@ end
 {% raw %}
 object Solution {
     def countPyramids(grid: Array[Array[Int]]): Int = {
-        val m = grid.length
-        val n = grid(0).length
-        if (m < 2 || n < 3) {
-            return 0
-        }
-
-        var ans = 0
-        var dp = grid(m - 1).clone()
-        var nextDp = new Array[Int](n)
-
-        var i = m - 2
-        while (i >= 0) {
-            val row = grid(i)
-            nextDp(0) = row(0)
-            nextDp(n - 1) = row(n - 1)
-            var j = 1
-            while (j < n - 1) {
-                if (row(j) == 1) {
-                    var h = dp(j - 1)
-                    if (dp(j) < h) h = dp(j)
-                    if (dp(j + 1) < h) h = dp(j + 1)
-                    nextDp(j) = h + 1
-                    ans += h
-                } else {
-                    nextDp(j) = 0
-                }
-                j += 1
+        def count(g: Array[Array[Int]]): Int = {
+            val m = g.length
+            val n = g(0).length
+            val dp = Array.ofDim[Int](m, n)
+            for (i <- 0 until m) {
+                System.arraycopy(g(i), 0, dp(i), 0, n)
             }
-            val temp = dp
-            dp = nextDp
-            nextDp = temp
-            i -= 1
-        }
-
-        System.arraycopy(grid(0), 0, dp, 0, n)
-        i = 1
-        while (i < m) {
-            val row = grid(i)
-            nextDp(0) = row(0)
-            nextDp(n - 1) = row(n - 1)
-            var j = 1
-            while (j < n - 1) {
-                if (row(j) == 1) {
-                    var h = dp(j - 1)
-                    if (dp(j) < h) h = dp(j)
-                    if (dp(j + 1) < h) h = dp(j + 1)
-                    nextDp(j) = h + 1
-                    ans += h
-                } else {
-                    nextDp(j) = 0
+            var total = 0
+            for (r <- m - 2 to 0 by -1) {
+                for (c <- 1 until n - 1) {
+                    if (dp(r)(c) == 1) {
+                        val v1 = dp(r + 1)(c - 1)
+                        val v2 = dp(r + 1)(c)
+                        val v3 = dp(r + 1)(c + 1)
+                        var minVal = v1
+                        if (v2 < minVal) minVal = v2
+                        if (v3 < minVal) minVal = v3
+                        dp(r)(c) = 1 + minVal
+                        total += dp(r)(c) - 1
+                    }
                 }
-                j += 1
             }
-            val temp = dp
-            dp = nextDp
-            nextDp = temp
-            i += 1
+            total
         }
-
-        ans
+        count(grid) + count(grid.reverse)
     }
 }
 {% endraw %}
@@ -1554,50 +914,37 @@ object Solution {
 {% raw %}
 impl Solution {
     pub fn count_pyramids(grid: Vec<Vec<i32>>) -> i32 {
-        let m = grid.len();
-        let n = grid[0].len();
-        if m < 2 || n < 3 {
-            return 0;
-        }
+        fn count_helper(grid: &[Vec<i32>]) -> i32 {
+            let m = grid.len();
+            if m == 0 {
+                return 0;
+            }
+            let n = grid[0].len();
+            if m < 2 || n < 3 {
+                return 0;
+            }
 
-        let mut ans = 0;
-        let mut dp = grid[m - 1].clone();
-        let mut next_dp = vec![0; n];
+            let mut dp = grid.to_vec();
+            let mut total = 0;
 
-        for i in (0..m - 1).rev() {
-            let row = &grid[i];
-            next_dp[0] = row[0];
-            next_dp[n - 1] = row[n - 1];
-            for j in 1..n - 1 {
-                if row[j] == 1 {
-                    let h = dp[j - 1].min(dp[j]).min(dp[j + 1]);
-                    next_dp[j] = h + 1;
-                    ans += h;
-                } else {
-                    next_dp[j] = 0;
+            for r in (0..m - 1).rev() {
+                for c in 1..n - 1 {
+                    if dp[r][c] == 1 {
+                        let v1 = dp[r + 1][c - 1];
+                        let v2 = dp[r + 1][c];
+                        let v3 = dp[r + 1][c + 1];
+                        let val = 1 + v1.min(v2).min(v3);
+                        dp[r][c] = val;
+                        total += val - 1;
+                    }
                 }
             }
-            std::mem::swap(&mut dp, &mut next_dp);
+            total
         }
 
-        dp.copy_from_slice(&grid[0]);
-        for i in 1..m {
-            let row = &grid[i];
-            next_dp[0] = row[0];
-            next_dp[n - 1] = row[n - 1];
-            for j in 1..n - 1 {
-                if row[j] == 1 {
-                    let h = dp[j - 1].min(dp[j]).min(dp[j + 1]);
-                    next_dp[j] = h + 1;
-                    ans += h;
-                } else {
-                    next_dp[j] = 0;
-                }
-            }
-            std::mem::swap(&mut dp, &mut next_dp);
-        }
-
-        ans
+        let mut g2 = grid.clone();
+        g2.reverse();
+        count_helper(&grid) + count_helper(&g2)
     }
 }
 {% endraw %}
@@ -1611,35 +958,28 @@ impl Solution {
 {% raw %}
 (define/contract (count-pyramids grid)
   (-> (listof (listof exact-integer?)) exact-integer?)
-  (define (step-row row dp ans)
-    (define first-val (car row))
-    (let loop ([r (cdr row)]
-               [d0 (car dp)]
-               [d1 (cadr dp)]
-               [d-rest (cddr dp)]
-               [acc-dp (list first-val)]
-               [acc-ans ans])
-      (if (null? d-rest)
-          (values (reverse (cons (car r) acc-dp)) acc-ans)
-          (let ([d2 (car d-rest)]
-                [cell (car r)])
-            (if (= cell 1)
-                (let ([h (min d0 d1 d2)])
-                  (loop (cdr r) d1 d2 (cdr d-rest) (cons (+ h 1) acc-dp) (+ acc-ans h)))
-                (loop (cdr r) d1 d2 (cdr d-rest) (cons 0 acc-dp) acc-ans))))))
-  (define (solve rows)
-    (let loop ([rest-rows (cdr rows)]
-               [dp (car rows)]
-               [ans 0])
-      (if (null? rest-rows)
-          ans
-          (let-values ([(next-dp next-ans) (step-row (car rest-rows) dp ans)])
-            (loop (cdr rest-rows) next-dp next-ans)))))
-  (define m (length grid))
-  (define n (length (car grid)))
-  (if (or (< m 2) (< n 3))
-      0
-      (+ (solve grid) (solve (reverse grid)))))
+  (define (count-helper g)
+    (if (null? g)
+        0
+        (let* ([m (length g)]
+               [n (length (first g))])
+          (if (or (< m 2) (< n 3))
+              0
+              (let ([dp (for/vector ([row g]) (list->vector row))]
+                    [total 0])
+                (for ([r (in-range (- m 2) -1 -1)])
+                  (let ([curr (vector-ref dp r)]
+                        [next (vector-ref dp (+ r 1))])
+                    (for ([c (in-range 1 (- n 1))])
+                      (when (= (vector-ref curr c) 1)
+                        (let* ([v1 (vector-ref next (- c 1))]
+                               [v2 (vector-ref next c)]
+                               [v3 (vector-ref next (+ c 1))]
+                               [val (+ 1 (min v1 v2 v3))])
+                          (vector-set! curr c val)
+                          (set! total (+ total (- val 1))))))))
+                total)))))
+  (+ (count-helper grid) (count-helper (reverse grid))))
 {% endraw %}
 {% endhighlight %}
 
@@ -1651,35 +991,33 @@ impl Solution {
 {% raw %}
 -spec count_pyramids(Grid :: [[integer()]]) -> integer().
 count_pyramids(Grid) ->
-  case Grid of
-    [_] -> 0;
-    [First | _] ->
-      case First of
-        [_] -> 0;
-        [_, _] -> 0;
-        _ -> solve_pass(Grid) + solve_pass(lists:reverse(Grid))
-      end
-  end.
+    count_helper(Grid) + count_helper(lists:reverse(Grid)).
 
-solve_pass([FirstRow | RestRows]) ->
-  solve_rows(RestRows, FirstRow, 0).
+count_helper(Grid) ->
+    case lists:reverse(Grid) of
+        [] -> 0;
+        [LastRow | RestRows] ->
+            {Total, _} = lists:foldl(fun(CurrRow, {AccTotal, PrevDP}) ->
+                NewDP = compute_row(CurrRow, PrevDP),
+                RowSum = lists:foldl(fun(X, Acc) ->
+                    if X > 1 -> Acc + X - 1; true -> Acc end
+                end, 0, NewDP),
+                {AccTotal + RowSum, NewDP}
+            end, {0, LastRow}, RestRows),
+            Total
+    end.
 
-solve_rows([], _Dp, Ans) ->
-  Ans;
-solve_rows([[R0 | RRest] | RestRows], [D0, D1 | DRest], Ans) ->
-  {NextDp, NextAns} = step_cols(RRest, D0, D1, DRest, [R0], Ans),
-  solve_rows(RestRows, NextDp, NextAns).
+compute_row([C1 | RestC], PrevDP) ->
+    [C1 | compute_mid(RestC, PrevDP, [])];
+compute_row([], _) -> [].
 
-step_cols([RLast], _D0, _D1, [], AccDp, Ans) ->
-  {lists:reverse([RLast | AccDp]), Ans};
-step_cols([Cell | RRest], D0, D1, [D2 | DRest], AccDp, Ans) ->
-  case Cell of
-    1 ->
-      H = min(D0, min(D1, D2)),
-      step_cols(RRest, D1, D2, DRest, [H + 1 | AccDp], Ans + H);
-    0 ->
-      step_cols(RRest, D1, D2, DRest, [0 | AccDp], Ans)
-  end.
+compute_mid([C | RestC], [P1, P2, P3 | RestP], Acc) ->
+    Val = if C =:= 1 -> min(P1, min(P2, P3)) + 1; true -> 0 end,
+    compute_mid(RestC, [P2, P3 | RestP], [Val | Acc]);
+compute_mid([CLast], [_P1, _P2], Acc) ->
+    lists:reverse([CLast | Acc]);
+compute_mid([], _, Acc) ->
+    lists:reverse(Acc).
 {% endraw %}
 {% endhighlight %}
 
@@ -1692,42 +1030,35 @@ step_cols([Cell | RRest], D0, D1, [D2 | DRest], AccDp, Ans) ->
 defmodule Solution do
   @spec count_pyramids(grid :: [[integer]]) :: integer
   def count_pyramids(grid) do
-    case grid do
-      [_] ->
-        0
+    count_helper(grid) + count_helper(Enum.reverse(grid))
+  end
 
-      [first | _] ->
-        case first do
-          [_] -> 0
-          [_, _] -> 0
-          _ -> solve_pass(grid) + solve_pass(Enum.reverse(grid))
-        end
+  defp count_helper(grid) do
+    case Enum.reverse(grid) do
+      [] -> 0
+      [last_row | rest_rows] ->
+        {total, _} = Enum.reduce(rest_rows, {0, last_row}, fn curr_row, {acc_total, prev_dp} ->
+          new_dp = compute_row(curr_row, prev_dp)
+          row_sum = Enum.reduce(new_dp, 0, fn x, acc -> if x > 1, do: acc + x - 1, else: acc end)
+          {acc_total + row_sum, new_dp}
+        end)
+        total
     end
   end
 
-  defp solve_pass([first_row | rest_rows]) do
-    solve_rows(rest_rows, first_row, 0)
+  defp compute_row(curr_row, prev_dp) do
+    case curr_row do
+      [c1 | rest_c] -> [c1 | compute_mid(rest_c, prev_dp, [])]
+      [] -> []
+    end
   end
 
-  defp solve_rows([], _dp, ans), do: ans
-
-  defp solve_rows([[r0 | r_rest] | rest_rows], [d0, d1 | d_rest], ans) do
-    {next_dp, next_ans} = step_cols(r_rest, d0, d1, d_rest, [r0], ans)
-    solve_rows(rest_rows, next_dp, next_ans)
+  defp compute_mid([c | rc], [p1, p2, p3 | rp], acc) do
+    val = if c == 1, do: 1 + min(p1, min(p2, p3)), else: 0
+    compute_mid(rc, [p2, p3 | rp], [val | acc])
   end
-
-  defp step_cols([r_last], _d0, _d1, [], acc_dp, ans) do
-    {Enum.reverse([r_last | acc_dp]), ans}
-  end
-
-  defp step_cols([1 | r_rest], d0, d1, [d2 | d_rest], acc_dp, ans) do
-    h = min(d0, min(d1, d2))
-    step_cols(r_rest, d1, d2, d_rest, [h + 1 | acc_dp], ans + h)
-  end
-
-  defp step_cols([0 | r_rest], _d0, d1, [d2 | d_rest], acc_dp, ans) do
-    step_cols(r_rest, d1, d2, d_rest, [0 | acc_dp], ans)
-  end
+  defp compute_mid([c_last], [_p1, _p2], acc), do: Enum.reverse([c_last | acc])
+  defp compute_mid([], _, acc), do: Enum.reverse(acc)
 end
 {% endraw %}
 {% endhighlight %}
@@ -1738,5 +1069,5 @@ end
 
 ### Complexity Analysis
 
-- **Time Complexity:** O(m * n), where m is the number of rows and n is the number of columns. We perform two constant-work passes over the entire m x n grid—one bottom-up pass for regular pyramids and one top-down pass for inverse pyramids—processing each cell in O(1) time.
-- **Space Complexity:** O(n), where n is the number of columns. By processing the grid row by row and maintaining only the previous row's DP states in a 1D array of length n (along with a temporary variable or second row buffer of length n), we avoid allocating an O(m * n) 2D table.
+- **Time Complexity:** O(m * n) where m and n are the dimensions of the grid. Each cell is processed a constant number of times during the two dynamic programming passes.
+- **Space Complexity:** O(m * n) to maintain the dynamic programming table (or O(n) if space-optimized, or O(m * n) for storing the grid state during vertical reversal).
