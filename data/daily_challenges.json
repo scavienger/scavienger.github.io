@@ -1626,5 +1626,13 @@
   "2026-12-13": {
     "link": "/problems/replace-all-digits-with-characters/",
     "titleSlug": "replace-all-digits-with-characters"
+  },
+  "2026-12-14": {
+    "link": "/problems/count-fertile-pyramids-in-a-land/",
+    "titleSlug": "count-fertile-pyramids-in-a-land"
+  },
+  "2026-11-30": {
+    "link": "/problems/apply-discount-every-n-orders/",
+    "titleSlug": "apply-discount-every-n-orders"
   }
 }
