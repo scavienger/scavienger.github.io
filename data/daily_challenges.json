@@ -1642,5 +1642,9 @@
   "2026-12-16": {
     "link": "/problems/longest-non-decreasing-subarray-after-replacing-at-most-one-element/",
     "titleSlug": "longest-non-decreasing-subarray-after-replacing-at-most-one-element"
+  },
+  "2026-12-17": {
+    "link": "/problems/longest-arithmetic-sequence-after-changing-at-most-one-element/",
+    "titleSlug": "longest-arithmetic-sequence-after-changing-at-most-one-element"
   }
 }
