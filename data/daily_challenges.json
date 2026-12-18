@@ -1646,5 +1646,9 @@
   "2026-12-17": {
     "link": "/problems/longest-arithmetic-sequence-after-changing-at-most-one-element/",
     "titleSlug": "longest-arithmetic-sequence-after-changing-at-most-one-element"
+  },
+  "2026-12-18": {
+    "link": "/problems/minimum-cost-to-divide-array-into-subarrays/",
+    "titleSlug": "minimum-cost-to-divide-array-into-subarrays"
   }
 }
