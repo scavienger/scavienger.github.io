@@ -1650,5 +1650,9 @@
   "2026-12-18": {
     "link": "/problems/minimum-cost-to-divide-array-into-subarrays/",
     "titleSlug": "minimum-cost-to-divide-array-into-subarrays"
+  },
+  "2026-12-19": {
+    "link": "/problems/check-if-string-is-a-prefix-of-array/",
+    "titleSlug": "check-if-string-is-a-prefix-of-array"
   }
 }
