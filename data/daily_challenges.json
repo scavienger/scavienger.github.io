@@ -1662,5 +1662,9 @@
   "2026-12-21": {
     "link": "/problems/check-if-an-original-string-exists-given-two-encoded-strings/",
     "titleSlug": "check-if-an-original-string-exists-given-two-encoded-strings"
+  },
+  "2026-12-22": {
+    "link": "/problems/minimum-deletions-for-at-most-k-distinct-characters/",
+    "titleSlug": "minimum-deletions-for-at-most-k-distinct-characters"
   }
 }
