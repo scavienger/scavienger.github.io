@@ -1666,5 +1666,9 @@
   "2026-12-22": {
     "link": "/problems/minimum-deletions-for-at-most-k-distinct-characters/",
     "titleSlug": "minimum-deletions-for-at-most-k-distinct-characters"
+  },
+  "2026-12-23": {
+    "link": "/problems/total-appeal-of-a-string/",
+    "titleSlug": "total-appeal-of-a-string"
   }
 }
