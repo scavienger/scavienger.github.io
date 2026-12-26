@@ -1678,5 +1678,9 @@
   "2026-12-25": {
     "link": "/problems/bulb-switcher-ii/",
     "titleSlug": "bulb-switcher-ii"
+  },
+  "2026-12-26": {
+    "link": "/problems/toggle-light-bulbs/",
+    "titleSlug": "toggle-light-bulbs"
   }
 }
