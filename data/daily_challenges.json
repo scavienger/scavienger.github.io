@@ -1686,5 +1686,9 @@
   "2026-12-27": {
     "link": "/problems/traffic-signal-color/",
     "titleSlug": "traffic-signal-color"
+  },
+  "2026-12-28": {
+    "link": "/problems/minimum-lights-to-illuminate-a-road/",
+    "titleSlug": "minimum-lights-to-illuminate-a-road"
   }
 }
