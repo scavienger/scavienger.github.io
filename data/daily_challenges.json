@@ -1698,5 +1698,9 @@
   "2026-12-30": {
     "link": "/problems/kth-distinct-string-in-an-array/",
     "titleSlug": "kth-distinct-string-in-an-array"
+  },
+  "2026-12-31": {
+    "link": "/problems/find-center-of-star-graph/",
+    "titleSlug": "find-center-of-star-graph"
   }
 }
