@@ -1702,5 +1702,9 @@
   "2026-12-31": {
     "link": "/problems/find-center-of-star-graph/",
     "titleSlug": "find-center-of-star-graph"
+  },
+  "2027-01-01": {
+    "link": "/problems/first-bad-version/",
+    "titleSlug": "first-bad-version"
   }
 }
